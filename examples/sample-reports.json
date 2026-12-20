@@ -1,0 +1,36 @@
+{
+  "reports": [
+    {
+      "agency": "road",
+      "externalId": "RD-1405-EX001",
+      "policeCode": "POL-1405-10101",
+      "province": "آذربایجان شرقی",
+      "road": "تبریز - صوفیان",
+      "happenedAt": "2026-11-14T06:15:00",
+      "latitude": 38.195,
+      "longitude": 46.155,
+      "severity": "fatal",
+      "collisionType": "headon",
+      "vehicleType": "سواری",
+      "injured": 2,
+      "fatalities": 1,
+      "details": "ورود نمونه فایل: گزارش راهداری تکمیلی"
+    },
+    {
+      "agency": "police",
+      "externalId": "POL-1405-EX002",
+      "policeCode": "POL-1405-EX002",
+      "province": "اردبیل",
+      "road": "اردبیل - نمین",
+      "happenedAt": "2026-11-15T07:39:32",
+      "latitude": 38.18,
+      "longitude": 48.4,
+      "severity": "injury",
+      "collisionType": "rear",
+      "vehicleType": "کامیون",
+      "injured": 2,
+      "fatalities": 0,
+      "details": "ورود نمونه فایل: حادثه جدید"
+    }
+  ]
+}

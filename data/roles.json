@@ -1,0 +1,87 @@
+[
+  {
+    "id": "system_admin",
+    "name": "مدیر کل سامانه",
+    "permissions": [
+      "dashboard",
+      "incidents",
+      "reports",
+      "map",
+      "entry",
+      "import",
+      "review",
+      "risk",
+      "users",
+      "services",
+      "admin",
+      "export",
+      "agencies",
+      "persons"
+    ]
+  },
+  {
+    "id": "national_analyst",
+    "name": "تحلیلگر ملی",
+    "permissions": [
+      "dashboard",
+      "incidents",
+      "reports",
+      "map",
+      "export"
+    ]
+  },
+  {
+    "id": "provincial_manager",
+    "name": "مدیر استانی",
+    "permissions": [
+      "dashboard",
+      "incidents",
+      "reports",
+      "map",
+      "entry",
+      "import",
+      "review",
+      "risk",
+      "export",
+      "persons"
+    ]
+  },
+  {
+    "id": "reviewer",
+    "name": "کارشناس تطبیق",
+    "permissions": [
+      "dashboard",
+      "incidents",
+      "reports",
+      "map",
+      "import",
+      "review",
+      "risk",
+      "export",
+      "persons"
+    ]
+  },
+  {
+    "id": "agency_operator",
+    "name": "اپراتور دستگاه",
+    "permissions": [
+      "dashboard",
+      "incidents",
+      "reports",
+      "map",
+      "entry",
+      "import"
+    ]
+  },
+  {
+    "id": "provincial_viewer",
+    "name": "ناظر استانی",
+    "permissions": [
+      "dashboard",
+      "incidents",
+      "reports",
+      "map",
+      "export"
+    ]
+  }
+]

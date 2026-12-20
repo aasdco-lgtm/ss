@@ -1,0 +1,26 @@
+{
+  "result": {
+    "patients": [
+      {
+        "admission": {
+          "recordNo": "MD-DEMO-NESTED-01",
+          "caseNumber": "HSP-NEW-NESTED-01",
+          "medicalUniversity": "علوم پزشکی تبریز",
+          "note": "گزارش پرونده درمانی نمونه"
+        },
+        "accident": {
+          "sketchCode": "POL-1405-10101",
+          "province": "آذربایجان شرقی",
+          "roadName": "تبریز - صوفیان",
+          "when": "1405/08/25 10:30"
+        },
+        "patient": {
+          "uid": "DEMO-PAT-01",
+          "outcome": "مجروح",
+          "gender": "زن",
+          "age": 29
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+﻿agency,externalId,policeCode,province,road,happenedAt,latitude,longitude,severity,collisionType,vehicleType,injured,fatalities,details
+road,RD-1405-EX001,POL-1405-10101,آذربایجان شرقی,تبریز - صوفیان,2026-11-14T06:15:00,38.195,46.155,fatal,headon,سواری,2,1,ورود نمونه فایل: گزارش راهداری تکمیلی
+police,POL-1405-EX002,POL-1405-EX002,اردبیل,اردبیل - نمین,2026-11-15T07:39:32,38.18,48.4,injury,rear,کامیون,2,0,ورود نمونه فایل: حادثه جدید

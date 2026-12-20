@@ -1,0 +1,958 @@
+{
+  "version": 1,
+  "integrations": [
+    {
+      "id": "svc-police",
+      "name": "دریافت گزارش کروکی پلیس راهور",
+      "agency": "police",
+      "target": "police",
+      "province": "all",
+      "enabled": true,
+      "transport": "manual",
+      "method": "GET",
+      "url": "",
+      "format": "json",
+      "collectionPath": "",
+      "timeoutSec": 15,
+      "schema": [],
+      "mappings": [
+        {
+          "source": "externalId",
+          "target": "externalId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "policeCode",
+          "target": "policeCode",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "province",
+          "target": "province",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "road",
+          "target": "road",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "happenedAt",
+          "target": "happenedAt",
+          "transform": "datetime",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "latitude",
+          "target": "latitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "longitude",
+          "target": "longitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severity",
+          "target": "severity",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "collisionType",
+          "target": "collisionType",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleType",
+          "target": "vehicleType",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleModel",
+          "target": "vehicleModel",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "atFaultVehicle",
+          "target": "atFaultVehicle",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "injured",
+          "target": "injured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severeInjured",
+          "target": "severeInjured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "fatalities",
+          "target": "fatalities",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personCaseId",
+          "target": "personCaseId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personIdentifier",
+          "target": "personIdentifier",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personOutcome",
+          "target": "personOutcome",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personGender",
+          "target": "personGender",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personAge",
+          "target": "personAge",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "admissionHours",
+          "target": "admissionHours",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "university",
+          "target": "university",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "details",
+          "target": "details",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        }
+      ],
+      "createdAt": "2026-11-16T14:44:41.858Z",
+      "updatedAt": "2026-11-16T14:44:41.859Z"
+    },
+    {
+      "id": "svc-road",
+      "name": "دریافت گزارش سازمان راهداری",
+      "agency": "road",
+      "target": "road",
+      "province": "all",
+      "enabled": true,
+      "transport": "manual",
+      "method": "GET",
+      "url": "",
+      "format": "json",
+      "collectionPath": "",
+      "timeoutSec": 15,
+      "schema": [],
+      "mappings": [
+        {
+          "source": "externalId",
+          "target": "externalId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "policeCode",
+          "target": "policeCode",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "province",
+          "target": "province",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "road",
+          "target": "road",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "happenedAt",
+          "target": "happenedAt",
+          "transform": "datetime",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "latitude",
+          "target": "latitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "longitude",
+          "target": "longitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severity",
+          "target": "severity",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "collisionType",
+          "target": "collisionType",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleType",
+          "target": "vehicleType",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleModel",
+          "target": "vehicleModel",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "atFaultVehicle",
+          "target": "atFaultVehicle",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "injured",
+          "target": "injured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severeInjured",
+          "target": "severeInjured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "fatalities",
+          "target": "fatalities",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personCaseId",
+          "target": "personCaseId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personIdentifier",
+          "target": "personIdentifier",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personOutcome",
+          "target": "personOutcome",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personGender",
+          "target": "personGender",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personAge",
+          "target": "personAge",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "admissionHours",
+          "target": "admissionHours",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "university",
+          "target": "university",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "details",
+          "target": "details",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        }
+      ],
+      "createdAt": "2026-11-16T14:44:41.859Z",
+      "updatedAt": "2026-11-16T14:44:41.859Z"
+    },
+    {
+      "id": "svc-hospital",
+      "name": "دریافت پرونده پذیرش بیمارستان",
+      "agency": "hospital",
+      "target": "hospital",
+      "province": "all",
+      "enabled": true,
+      "transport": "manual",
+      "method": "GET",
+      "url": "",
+      "format": "json",
+      "collectionPath": "",
+      "timeoutSec": 15,
+      "schema": [],
+      "mappings": [
+        {
+          "source": "externalId",
+          "target": "externalId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "policeCode",
+          "target": "policeCode",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "province",
+          "target": "province",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "road",
+          "target": "road",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "happenedAt",
+          "target": "happenedAt",
+          "transform": "datetime",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "latitude",
+          "target": "latitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "longitude",
+          "target": "longitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severity",
+          "target": "severity",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "collisionType",
+          "target": "collisionType",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleType",
+          "target": "vehicleType",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleModel",
+          "target": "vehicleModel",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "atFaultVehicle",
+          "target": "atFaultVehicle",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "injured",
+          "target": "injured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severeInjured",
+          "target": "severeInjured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "fatalities",
+          "target": "fatalities",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personCaseId",
+          "target": "personCaseId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personIdentifier",
+          "target": "personIdentifier",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personOutcome",
+          "target": "personOutcome",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personGender",
+          "target": "personGender",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personAge",
+          "target": "personAge",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "admissionHours",
+          "target": "admissionHours",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "university",
+          "target": "university",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "details",
+          "target": "details",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        }
+      ],
+      "createdAt": "2026-11-16T14:44:41.859Z",
+      "updatedAt": "2026-11-16T14:44:41.859Z"
+    },
+    {
+      "id": "svc-redcrescent",
+      "name": "دریافت مأموریت هلال‌احمر",
+      "agency": "redcrescent",
+      "target": "redcrescent",
+      "province": "all",
+      "enabled": true,
+      "transport": "manual",
+      "method": "GET",
+      "url": "",
+      "format": "json",
+      "collectionPath": "",
+      "timeoutSec": 15,
+      "schema": [],
+      "mappings": [
+        {
+          "source": "externalId",
+          "target": "externalId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "policeCode",
+          "target": "policeCode",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "province",
+          "target": "province",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "road",
+          "target": "road",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "happenedAt",
+          "target": "happenedAt",
+          "transform": "datetime",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "latitude",
+          "target": "latitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "longitude",
+          "target": "longitude",
+          "transform": "number",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severity",
+          "target": "severity",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "collisionType",
+          "target": "collisionType",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleType",
+          "target": "vehicleType",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "vehicleModel",
+          "target": "vehicleModel",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "atFaultVehicle",
+          "target": "atFaultVehicle",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "injured",
+          "target": "injured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "severeInjured",
+          "target": "severeInjured",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "fatalities",
+          "target": "fatalities",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personCaseId",
+          "target": "personCaseId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personIdentifier",
+          "target": "personIdentifier",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personOutcome",
+          "target": "personOutcome",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personGender",
+          "target": "personGender",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "personAge",
+          "target": "personAge",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "admissionHours",
+          "target": "admissionHours",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "university",
+          "target": "university",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "details",
+          "target": "details",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        }
+      ],
+      "createdAt": "2026-11-16T14:44:41.859Z",
+      "updatedAt": "2026-11-16T14:44:41.859Z"
+    },
+    {
+      "id": "svc-demo-hospital-nested",
+      "name": "بیمارستان نمونه - ساختار داده چندسطحی",
+      "agency": "hospital",
+      "target": "hospital",
+      "province": "آذربایجان شرقی",
+      "enabled": true,
+      "transport": "manual",
+      "method": "GET",
+      "url": "",
+      "format": "json",
+      "collectionPath": "result.patients",
+      "timeoutSec": 15,
+      "schema": [
+        {
+          "path": "admission.recordNo",
+          "type": "string",
+          "required": true
+        },
+        {
+          "path": "admission.caseNumber",
+          "type": "string",
+          "required": true
+        },
+        {
+          "path": "accident.province",
+          "type": "string",
+          "required": true
+        },
+        {
+          "path": "accident.when",
+          "type": "string",
+          "required": true
+        },
+        {
+          "path": "patient.outcome",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "mappings": [
+        {
+          "source": "admission.recordNo",
+          "target": "externalId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "accident.sketchCode",
+          "target": "policeCode",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "accident.province",
+          "target": "province",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "accident.roadName",
+          "target": "road",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "accident.when",
+          "target": "happenedAt",
+          "transform": "datetime",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": true
+        },
+        {
+          "source": "admission.caseNumber",
+          "target": "personCaseId",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "patient.uid",
+          "target": "personIdentifier",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "patient.outcome",
+          "target": "personOutcome",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "patient.gender",
+          "target": "personGender",
+          "transform": "enum",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "patient.age",
+          "target": "personAge",
+          "transform": "integer",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "admission.medicalUniversity",
+          "target": "university",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        },
+        {
+          "source": "admission.note",
+          "target": "details",
+          "transform": "string",
+          "defaultValue": "",
+          "valueMap": {},
+          "required": false
+        }
+      ],
+      "createdAt": "2026-11-16T14:44:41.859Z",
+      "updatedAt": "2026-11-16T14:44:41.859Z"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "recordId": "ML-EXAMPLE-1405-001",
+    "personCode": "SYNTHETIC-001",
+    "province": "آذربایجان شرقی",
+    "center": "مرکز نمونه پزشکی قانونی",
+    "incidentDate": "2026-11-12",
+    "deathDate": "2026-11-13",
+    "age": 47,
+    "gender": "male",
+    "policeCode": "POL-1405-10101",
+    "cause": "اطلاعات آزمایشی",
+    "deathPlace": "بیمارستان"
+  }
+]
