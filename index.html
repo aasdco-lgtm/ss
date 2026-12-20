@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#10263b"><meta name="description" content="سامانه یکپارچه اطلاعات حوادث جاده‌ای و تحلیل گزارش دستگاه‌های اجرایی">
+ <title>سامانه یکپارچه حوادث جاده‌ای | پیشخوان</title>
+ <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+ <div id="login-screen" class="login-screen"></div>
+ <div id="app-shell" class="app-shell hidden">
+  <aside id="sidebar" class="sidebar">
+   <div class="brand"><img src="assets/ministry-logo.png" class="brand-mark brand-logo" alt="لوگوی جمهوری اسلامی ایران - وزارت راه و شهرسازی"><div><strong>سامانه یکپارچه حوادث جاده‌ای</strong><small>وزارت راه و شهرسازی</small></div></div>
+   <div class="menu-section-label">مدیریت و پایش</div>
+   <nav id="navigation" class="navigation" aria-label="منوی اصلی"></nav>
+   <div class="side-bottom"><div class="side-support">● سامانه محلی آماده استفاده<br><small>داده‌ها در مرورگر شما ذخیره می‌شوند</small></div><button id="logout" class="logout-button" type="button">خروج از حساب <span>↗</span></button></div>
+  </aside>
+  <div class="main-layout">
+   <header class="topbar"><div class="topbar-title"><button type="button" class="hamburger" id="menu-toggle" aria-label="منو">☰</button><div class="breadcrumb">وزارت راه و شهرسازی <span>/</span> <strong id="page-breadcrumb">پیشخوان مدیریتی</strong></div></div><div class="topbar-right"><span id="persian-today" class="today-chip"></span><div class="header-user" id="header-user"></div></div></header>
+   <main id="content" class="page-content" tabindex="-1"></main>
+   <footer class="page-footer">سامانه تجمیع و تحلیل حوادث جاده‌ای <span>•</span> مبنای گزارش: پرونده‌های یکتاشده</footer>
+  </div>
+ </div>
+ <div id="modal-root"></div><div id="toast-root" aria-live="polite"></div>
+ <script src="assets/seed.js"></script><script src="assets/calendar.js"></script><script src="assets/geo.js"></script><script src="assets/map.js"></script><script src="assets/integrations.js"></script><script src="assets/service-ui.js"></script><script src="assets/agency-management.js"></script><script src="assets/person-search.js"></script><script src="assets/reference-reports.js"></script><script src="assets/additional-reports.js"></script><script src="assets/app.js"></script>
+</body>
+</html>

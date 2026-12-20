@@ -1,0 +1,92 @@
+[
+  {
+    "id": "u1",
+    "username": "admin",
+    "password": "admin123",
+    "name": "مدیر کل سامانه",
+    "role": "system_admin",
+    "province": "all",
+    "agency": "all",
+    "active": true
+  },
+  {
+    "id": "u2",
+    "username": "analyst",
+    "password": "demo123",
+    "name": "کارشناس آمار ملی",
+    "role": "national_analyst",
+    "province": "all",
+    "agency": "all",
+    "active": true
+  },
+  {
+    "id": "u3",
+    "username": "east.manager",
+    "password": "demo123",
+    "name": "مدیر استان آذربایجان شرقی",
+    "role": "provincial_manager",
+    "province": "آذربایجان شرقی",
+    "agency": "all",
+    "active": true
+  },
+  {
+    "id": "u4",
+    "username": "police.tbz",
+    "password": "demo123",
+    "name": "کاربر پلیس راه تبریز",
+    "role": "agency_operator",
+    "province": "آذربایجان شرقی",
+    "agency": "police",
+    "active": true
+  },
+  {
+    "id": "u5",
+    "username": "roads.tbz",
+    "password": "demo123",
+    "name": "کاربر راهداری تبریز",
+    "role": "agency_operator",
+    "province": "آذربایجان شرقی",
+    "agency": "road",
+    "active": true
+  },
+  {
+    "id": "u6",
+    "username": "hospital.tbz",
+    "password": "demo123",
+    "name": "کاربر مرکز درمانی تبریز",
+    "role": "agency_operator",
+    "province": "آذربایجان شرقی",
+    "agency": "hospital",
+    "active": true
+  },
+  {
+    "id": "u7",
+    "username": "helal.tbz",
+    "password": "demo123",
+    "name": "کاربر هلال احمر تبریز",
+    "role": "agency_operator",
+    "province": "آذربایجان شرقی",
+    "agency": "redcrescent",
+    "active": true
+  },
+  {
+    "id": "u8",
+    "username": "reviewer",
+    "password": "demo123",
+    "name": "کارشناس کشوری تطبیق",
+    "role": "reviewer",
+    "province": "all",
+    "agency": "all",
+    "active": true
+  },
+  {
+    "id": "u9",
+    "username": "tehran.view",
+    "password": "demo123",
+    "name": "ناظر استان تهران",
+    "role": "provincial_viewer",
+    "province": "تهران",
+    "agency": "all",
+    "active": true
+  }
+]
