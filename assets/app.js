@@ -2,7 +2,7 @@
 (function(){'use strict';
 const KEY='havades.data.v1',SESSION='havades.session.v1';
 const Seed=window.HavadesSeed, J=window.Jalali, GeoMap=window.HavadesMap, Integrations=window.HavadesIntegrations;
-const agencyNames={police:'پلیس راهور',road:'سازمان راهداری',hospital:'مراکز درمانی',redcrescent:'هلال احمر'};
+const agencyNames={police:'پلیس راهور',road:'سازمان راهداری',hospital:'مراکز درمانی',redcrescent:'هلال احمر',ems:'اورژانس'};
 const defaultAgencies=[{id:'police',name:'پلیس راهور',description:'گزارش کروکی و صحنه حادثه',icon:'🚓',active:true},{id:'road',name:'سازمان راهداری',description:'گزارش وضعیت راه و بازدید',icon:'🛣️',active:true},{id:'hospital',name:'مراکز درمانی',description:'پرونده پذیرش و مصدومان',icon:'🏥',active:true},{id:'redcrescent',name:'هلال احمر',description:'عملیات امداد و نجات',icon:'⛑️',active:true},
 {id:'interior',name:'وزارت کشور',description:'گزارش‌های وزارت کشور',icon:'🏛️',active:true},
 {id:'rail',name:'ریلی (راه‌آهن جمهوری اسلامی ایران)',description:'حوادث حمل و نقل ریلی',icon:'🚆',active:true},
