@@ -73,8 +73,7 @@
         else quoted = !quoted;
       } else if (c === delimiter && !quoted) {
         row.push(cell); cell = '';
-      } else if ((c === '
-' || c === '\r') && !quoted) {
+      } else if ((c === '\n' || c === '\r') && !quoted) {
         if (c === '\r' && input[i + 1] === '
 ') i++;
         row.push(cell);
@@ -95,8 +94,7 @@
   }
 
   function detectDelimiter(text) {
-    const line = String(text).replace(/^\uFEFF/, '').split(/\r?
-/, 1)[0] || '';
+    const line = String(text).replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
     const candidates = [',', ';', '\t'];
     return candidates.sort((a,b) => line.split(b).length - line.split(a).length)[0];
   }
