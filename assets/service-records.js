@@ -17,7 +17,7 @@
   let page = 0;
   let search = '';
   let mappingCategory = 'accident';
-  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی GPS (در صورت وجود)'],['longitude','طول جغرافیایی GPS (در صورت وجود)'],['projectedX','XPOSITION خام (مختصات تبدیل‌نشده)'],['projectedY','YPOSITION خام (مختصات تبدیل‌نشده)'],['severity','شدت حادثه (در صورت وجود)'],['collisionType','نوع برخورد'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
+  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی GPS (در صورت وجود)'],['longitude','طول جغرافیایی GPS (در صورت وجود)'],['projectedX','XPOSITION خام (مختصات تبدیل‌نشده)'],['projectedY','YPOSITION خام (مختصات تبدیل‌نشده)'],['severity','شدت حادثه (در صورت وجود)'],['collisionType','نوع برخورد'],['lightCondition','وضعیت روشنایی'],['sceneCondition','وضعیت صحنه'],['distanceFrom','فاصله از مبدأ/نقطه مرجع'],['accidentAgent','عامل حادثه'],['regionType','نوع منطقه'],['impactMethod','نحوه برخورد (کد/شرح)'],['primaryCause','علت اولیه'],['policeStation','نام پاسگاه'],['stationCode','کد پاسگاه'],['provinceCode','کد استان'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
   const EMS_MAP_FIELDS = [['missionId','شناسه مأموریت (الزامی)'],['centerName','نام مرکز (الزامی)'],['emergencyAddress','آدرس فوریت'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['notifiedDate','تاریخ اطلاع‌رسانی (الزامی)'],['notifiedTime','ساعت اطلاع‌رسانی (الزامی)'],['sceneArrivalTime','ساعت رسیدن به صحنه'],['transferCount','تعداد انتقال به بیمارستان'],['hospitalName','نام بیمارستان'],['hospitalArrivalTime','ساعت رسیدن به بیمارستان']];
 
   const $ = id => document.getElementById(id);
@@ -110,7 +110,17 @@
       projectedX:['XPOSITION','مختصات X','X'],
       projectedY:['YPOSITION','مختصات Y','Y'],
       severity:['SEVERITY','NOE_TASADOF','شدت حادثه','شدت','نوع تصادف'],
-      collisionType:['NOE_BARKHORD','NAHVE_BARKHORD','نوع برخورد','نحوه برخورد'],
+      collisionType:['NOE_BARKHORD','نوع برخورد'],
+      lightCondition:['ROSHANAEI','LIGHTSTATUSID','وضعیت روشنایی','روشنایی'],
+      sceneCondition:['VAZEATSAHNE','SCENESTATUSID','وضعیت صحنه'],
+      distanceFrom:['DISTANCEFROM','فاصله از مبدأ','فاصله از نقطه مرجع'],
+      accidentAgent:['AMELTASADOF','عامل تصادف','عامل حادثه'],
+      regionType:['NOE_MANTAGHEH','نوع منطقه','نوع محدوده'],
+      impactMethod:['NAHVE_BARKHORD','نحوه برخورد'],
+      primaryCause:['ELAL_AVALI','علت اولیه','علت اولیه حادثه'],
+      policeStation:['PASGAH','نام پاسگاه','پاسگاه'],
+      stationCode:['CODE_PASGAH','کد پاسگاه'],
+      provinceCode:['CODE_OSTAN','کد استان'],
       injured:['INJURED','تعداد مجروح','مجروح'],
       fatalities:['FATALITIES','تعداد فوتی','متوفیان','فوتی'],
       weather:['WEATHER','وضعیت هوا'], cause:['CAUSE','علت حادثه','علت'],
@@ -305,7 +315,7 @@
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.autoMap()">تشخیص خودکار ستون‌ها</button><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
-      <small class="help">${d.category==='emergency'?'مختصات اورژانس باید طول و عرض جغرافیایی اعشاری معتبر باشد؛ زمان رسیدن به صحنه در صورت عبور از نیمه‌شب به‌صورت روز بعد محاسبه می‌شود.':'برای پلیس، شناسه گزارش، استان و تاریخ/ساعت لازم است. اگر فایل شدت حادثه نداشته باشد، شدت «نامشخص» می‌ماند؛ NOE_TASADOF برای شدت و NOE_BARKHORD برای نوع برخورد استفاده می‌شود. در صورت وجود هر دو تاریخ، ACCIDENTDATE اولویت دارد و TARIKH_SHAMSI فقط جایگزین تاریخ نامعتبر/غایب است. کد کروکی اختیاری است؛ در نبود آن اتصال خودکار انجام نمی‌شود. XPOSITION/YPOSITION خام‌اند و تا تأیید سیستم مختصات نباید به GPS تبدیل شوند.'}</small>`}`;
+      <small class="help">${d.category==='emergency'?'مختصات اورژانس باید طول و عرض جغرافیایی اعشاری معتبر باشد؛ زمان رسیدن به صحنه در صورت عبور از نیمه‌شب به‌صورت روز بعد محاسبه می‌شود.':'برای پلیس، شناسه گزارش، استان و تاریخ/ساعت لازم است. اگر فایل شدت حادثه نداشته باشد، شدت «نامشخص» می‌ماند؛ NOE_TASADOF برای شدت و NOE_BARKHORD برای نوع برخورد استفاده می‌شود. روشنایی، وضعیت صحنه، فاصله، عامل حادثه، نوع منطقه، نحوه برخورد، علت اولیه و کدهای پاسگاه/استان نیز در صورت وجود قابل نگاشت‌اند؛ تمام ستون‌های دیگر هم در جزئیات گزارش خام حفظ می‌شوند. در صورت وجود هر دو تاریخ، ACCIDENTDATE اولویت دارد و TARIKH_SHAMSI فقط جایگزین تاریخ نامعتبر/غایب است. کد کروکی اختیاری است؛ در نبود آن اتصال خودکار انجام نمی‌شود. XPOSITION/YPOSITION خام‌اند و تا تأیید سیستم مختصات نباید به GPS تبدیل شوند.'}</small>`}`;
   }
   async function chooseMapping(category) { mappingCategory=category; await renderMapping(); }
   async function autoMap() {
