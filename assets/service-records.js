@@ -18,6 +18,7 @@
   let search = '';
   let mappingCategory = 'accident';
   const MAP_FIELDS = [['externalId','شماره گزارش منبع (الزامی)'],['policeCode','کد کروکی پلیس'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','نام راه یا محور'],['latitude','عرض جغرافیایی GPS (فقط اگر واقعاً GPS است)'],['longitude','طول جغرافیایی GPS (فقط اگر واقعاً GPS است)'],['projectedX','مختصات X خام (تبدیل‌نشده)'],['projectedY','مختصات Y خام (تبدیل‌نشده)'],['severity','شدت حادثه'],['collisionType','شرح نوع برخورد'],['lightCondition','وضعیت روشنایی'],['sceneCondition','وضعیت صحنه'],['distanceFrom','فاصله از مبدأ/نقطه مرجع'],['accidentAgent','عامل حادثه'],['regionType','نوع منطقه'],['areaType','محدوده درون‌شهری/برون‌شهری'],['impactMethod','نحوه برخورد'],['primaryCause','علت اولیه'],['policeStation','نام پاسگاه'],['stationCode','کد پاسگاه'],['provinceCode','کد استان'],['roadType','نوع راه'],['shoulderType','نوع شانه راه'],['shoulderWidth','عرض شانه راه'],['routeStart','ابتدای مسیر'],['routeEnd','انتهای مسیر'],['roadLength','طول راه'],['roadWidth','عرض راه'],['intersectionControl','وضعیت کنترل تقاطع'],['trafficDirection','جهت حرکت راه'],['roadDefect','نقص راه'],['speedLimit','سرعت مجاز'],['roadMaintenance','وضعیت تعمیرات راه'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
+  const FATALITY_MAP_FIELDS = [['reportYear','سال اعلام'],['reportMonth','ماه اعلام'],['province','استان معاینه'],['center','مرکز پزشکی قانونی'],['licenseNo','شماره جواز (شناسه حساس)'],['fullName','نام و نام خانوادگی (هویتی)'],['nationalId','کد ملی (هویتی)'],['gender','جنس'],['age','سن'],['incidentDate','تاریخ تصادف'],['deathDate','تاریخ فوت'],['deathTime','ساعت فوت'],['referralNo','شماره نامه ارجاعی (شناسه حساس)'],['policeCode','شماره کروکی کام ۱۱۴'],['causeOfDeath','علت فوت'],['deathPlace','محل فوت']];
   const EMS_MAP_FIELDS = [['missionId','شناسه مأموریت (الزامی)'],['centerName','نام مرکز (الزامی)'],['emergencyAddress','آدرس فوریت'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['notifiedDate','تاریخ اطلاع‌رسانی (الزامی)'],['notifiedTime','ساعت اطلاع‌رسانی (الزامی)'],['sceneArrivalTime','ساعت رسیدن به صحنه'],['transferCount','تعداد انتقال به بیمارستان'],['hospitalName','نام بیمارستان'],['hospitalArrivalTime','ساعت رسیدن به بیمارستان']];
 
   const $ = id => document.getElementById(id);
@@ -129,6 +130,24 @@
       fatalities:['FATALITIES','تعداد فوتی','متوفیان','فوتی'],
       weather:['WEATHER','وضعیت هوا'], cause:['CAUSE','علت حادثه','علت'],
       details:['DETAILS','شرح','توضیحات']
+    },
+    fatality: {
+      reportYear:['سال اعلام','سال','REPORTYEAR'],
+      reportMonth:['ماه','ماه اعلام','REPORTMONTH'],
+      province:['استان معاینه','استان','PROVINCE'],
+      center:['مرکز پزشکی قانونی','مرکز','نام مرکز','CENTER'],
+      licenseNo:['شماره جواز','شماره جواز دفن','LICENSENO'],
+      fullName:['نام و نام خانوادگی','نام و نام‌خانوادگی','نام متوفی','FULLNAME'],
+      nationalId:['کدملی','کد ملی','شماره ملی','NATIONALID'],
+      gender:['جنس','جنسیت','GENDER'],
+      age:['سن','AGE'],
+      incidentDate:['تاریخ تصادف','تاریخ حادثه','INCIDENTDATE'],
+      deathDate:['تاریخ فوت','تاریخ وفات','DEATHDATE'],
+      deathTime:['ساعت فوت','زمان فوت','DEATHTIME'],
+      referralNo:['شماره نامه ارجاعی','شماره نامه','شماره نامه معرفی','REFERRALNO'],
+      policeCode:['شماره کروکی کام ۱۱۴','شماره کروکی','کد کروکی','شماره کروکی پلیس','POLICECODE'],
+      causeOfDeath:['علت فوت','CAUSEOFDEATH'],
+      deathPlace:['محل فوت','محل وقوع فوت','DEATHPLACE']
     },
     emergency: {
       missionId:['شناسه ماموریت','شناسه مأموریت','شماره ماموریت','کد ماموریت','MISSIONID'],
@@ -309,7 +328,7 @@
     const d = await getDataset(mappingCategory);
     if (!d) { el.innerHTML = `<div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="callout">برای این مجموعه هنوز فایلی ذخیره نشده است. ابتدا فایل را در بخش بالا بارگذاری کنید.</div>`; return; }
     const stored = d.mapping || detectMapping(d.category, d.headers);
-    const mapFields = d.category === 'emergency' ? EMS_MAP_FIELDS : MAP_FIELDS;
+    const mapFields = d.category === 'fatality' ? FATALITY_MAP_FIELDS : d.category === 'emergency' ? EMS_MAP_FIELDS : MAP_FIELDS;
     const agencyOptions = [['police','پلیس راهور'],['road','راهداری'],['ems','اورژانس'],['redcrescent','هلال احمر'],['hospital','مرکز درمانی']];
     el.innerHTML = `
       <div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
@@ -319,7 +338,7 @@
       <div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی همچنان غیرفعال است. این بخش فقط برای ثبت نگاشتِ بررسی و مستندسازی نام ستون‌هاست؛ هیچ داده‌ای به پرونده عمومی منتقل نمی‌شود.</div>
       <div class="callout">چون ساختار و معنای ستون‌های این مجموعه هنوز تأیید نشده، سامانه مقصد پزشکی/هویتی از پیش تعیین نمی‌کند. برای هر ستون می‌توانید یک عنوان موقتِ بررسی بنویسید.</div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>ستون فایل</th><th>نمونه مقدار</th><th>عنوان موقت برای بررسی</th></tr></thead><tbody>
-      ${d.headers.map((h,i)=>`<tr><td>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</td><td>برای حفاظت از اطلاعات شخصی، مقدار نمونه نمایش داده نمی‌شود.</td><td><input id="sr-fatality-target-${i}" value="${esc(stored.reviewTargets?.[i]||'')}" placeholder="مثلاً فیلد بررسی ${fa(i+1)}"></td></tr>`).join('')}
+      ${d.headers.map((h,i)=>{const mapped=Object.entries(stored.fields||{}).find(([,column])=>column===i)?.[0]||'';const suggested=FATALITY_MAP_FIELDS.find(([key])=>key===mapped)?.[1]||'';return `<tr><td>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</td><td>برای حفاظت از اطلاعات شخصی، مقدار نمونه نمایش داده نمی‌شود.</td><td><input id="sr-fatality-target-${i}" value="${esc(stored.reviewTargets?.[i]||suggested)}" placeholder="${esc(suggested||'عنوان فیلد برای بررسی')}"></td></tr>`;}).join('')}
       </tbody></table></div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveFatalityReviewMapping()">ذخیره نگاشتِ بررسی</button></div>
       <small class="help">این نگاشت صرفاً یادداشت بررسی است و برای تشخیص خودکار یا ثبت/اتصال اطلاعات استفاده نمی‌شود. برای نگاشت معنایی واقعی، ابتدا باید فرهنگ ستون‌های فایل و مجوز پردازش آن تأیید شود.</small>
@@ -336,7 +355,8 @@
     await putDataset(d);
     await renderMapping();
     const found=Object.keys(d.mapping.fields).length;
-    alert(`تشخیص خودکار انجام شد: ${fa(found)} ستون از ${fa((d.category==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).length)} فیلد پیدا شد. موارد پیدا نشده را فقط در صورت اطمینان دستی انتخاب کنید.`);
+    const total=(d.category==='fatality'?FATALITY_MAP_FIELDS:d.category==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).length;
+    alert(`تشخیص خودکار انجام شد: ${fa(found)} ستون از ${fa(total)} فیلد پیدا شد. موارد پیدا نشده را فقط در صورت اطمینان دستی انتخاب کنید.`);
   }
   async function saveMapping() {
     const d=await getDataset(mappingCategory); if(!d)return;
@@ -348,7 +368,8 @@
     if (mappingCategory !== 'fatality') return;
     const d = await getDataset('fatality'); if (!d) return;
     const reviewTargets = d.headers.map((_, i) => $('sr-fatality-target-' + i)?.value?.trim() || '');
-    d.mapping = { ...(d.mapping || {}), reviewTargets };
+    const detected = detectMapping('fatality', d.headers);
+    d.mapping = { ...detected, reviewTargets };
     await putDataset(d);
     alert('یادداشت نگاشت بررسی ذخیره شد؛ هیچ اطلاعاتی به پرونده‌های عمومی منتقل نشد.');
     await renderMapping();
