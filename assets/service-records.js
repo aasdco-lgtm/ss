@@ -297,7 +297,7 @@
   }
 
   window.HavadesServiceRecords = {
-    render, choose, previewFile, clearPreview, savePreview, refresh, view, chooseMapping, saveMapping, applyMapping,
+    render, choose, previewFile, clearPreview, savePreview, refresh, view, chooseMapping, saveMapping, applyMapping, parseCSV,
     search:searchChanged, turnPage, backToSummary, exportCSV, remove
   };
 })();
