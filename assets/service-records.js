@@ -93,6 +93,56 @@
     return { headers, records };
   }
 
+  function normalizeHeader(value) {
+    return String(value || '').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .toLowerCase().replace(/[\\s_\\-ـ()\\[\\]{}:：./\\\\]+/g,'').trim();
+  }
+  const HEADER_ALIASES = {
+    accident: {
+      externalId:['SERIALNO','شناسه گزارش','شماره گزارش','کد گزارش','شناسه'],
+      policeCode:['POLICECODE','کد کروکی','شماره کروکی','شماره كروكي','کروکی'],
+      province:['OSTAN','استان','نام استان'],
+      happenedAt:['ACCIDENTDATE','تاریخ و ساعت وقوع','تاریخ وقوع','زمان وقوع'],
+      road:['NAM_RAH','نام راه','نام محور','محور','راه'],
+      latitude:['LATITUDE','LAT','عرض جغرافیایی GPS'],
+      longitude:['LONGITUDE','LON','LONG','طول جغرافیایی GPS'],
+      projectedX:['XPOSITION','مختصات X','X'],
+      projectedY:['YPOSITION','مختصات Y','Y'],
+      severity:['NOE_TASADOF','نوع تصادف','شدت حادثه','شدت'],
+      injured:['INJURED','تعداد مجروح','مجروح'],
+      fatalities:['FATALITIES','تعداد فوتی','متوفیان','فوتی'],
+      weather:['WEATHER','وضعیت هوا'], cause:['CAUSE','علت حادثه','علت'],
+      details:['DETAILS','شرح','توضیحات']
+    },
+    emergency: {
+      missionId:['شناسه ماموریت','شناسه مأموریت','شماره ماموریت','کد ماموریت','MISSIONID'],
+      centerName:['نام مرکز','مرکز','نام پایگاه','CENTERNAME'],
+      emergencyAddress:['آدرس فوریت','نشانی فوریت','آدرس حادثه','آدرس'],
+      latitude:['LAT','LATITUDE','عرض جغرافیایی'],
+      longitude:['LONG','LON','LONGITUDE','طول جغرافیایی'],
+      notifiedDate:['تاریخ اطلاع رسانی','تاریخ اطلاع‌رسانی','تاریخ اعلام','NOTIFIEDDATE'],
+      notifiedTime:['ساعت اطلاع رسانی','ساعت اطلاع‌رسانی','ساعت اعلام','NOTIFIEDTIME'],
+      sceneArrivalTime:['ساعت رسیدن به فوریت','ساعت رسیدن به صحنه','زمان رسیدن به صحنه','SCENEARRIVALTIME'],
+      transferCount:['تعداد انتقال به بیمارستان','تعداد انتقال','تعداد اعزام به بیمارستان','TRANSFERCOUNT'],
+      hospitalName:['بیمارستان','نام بیمارستان','HOSPITALNAME'],
+      hospitalArrivalTime:['زمان رسیدن به درمانی','ساعت رسیدن به بیمارستان','زمان رسیدن به بیمارستان','HOSPITALARRIVALTIME']
+    }
+  };
+  function detectMapping(category, headers) {
+    const aliases = HEADER_ALIASES[category] || {};
+    const normalized = headers.map(normalizeHeader);
+    const fields = {};
+    for (const [key, candidates] of Object.entries(aliases)) {
+      const wanted = candidates.map(normalizeHeader);
+      const index = normalized.findIndex(header => wanted.includes(header));
+      if (index >= 0) fields[key] = index;
+    }
+    // SERIALNO is a plausible external identifier, but is deliberately not
+    // reused as a police-code link unless the CSV has an explicit croqui column.
+    return { agency: category === 'emergency' ? 'ems' : 'police', fields };
+  }
+
   function detectDelimiter(text) {
     const line = String(text).replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
     const candidates = [',', ';', '\t'];
@@ -180,7 +230,7 @@
     if (!preview) return;
     if (!confirm(`تمام ${preview.records.length} رکورد مجموعه «${TYPES[preview.category]}» با همه ستون‌ها ذخیره شود؟ داده قبلی همین مجموعه جایگزین خواهد شد.`)) return;
     try {
-      const payload = { ...preview, importedAt:new Date().toISOString() };
+      const payload = { ...preview, mapping:detectMapping(preview.category, preview.headers), importedAt:new Date().toISOString() };
       await putDataset(payload);
       preview = null;
       alert('فایل با موفقیت در حافظه محلی همین مرورگر ذخیره شد.');
@@ -235,7 +285,7 @@
     if (!el) return;
     const d = await getDataset(mappingCategory);
     if (!d) { el.innerHTML = `<div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="callout">برای این مجموعه هنوز فایلی ذخیره نشده است. ابتدا فایل را در بخش بالا بارگذاری کنید.</div>`; return; }
-    const stored = d.mapping || {};
+    const stored = d.mapping || detectMapping(d.category, d.headers);
     const mapFields = d.category === 'emergency' ? EMS_MAP_FIELDS : MAP_FIELDS;
     const agencyOptions = [['police','پلیس راهور'],['road','راهداری'],['ems','اورژانس'],['redcrescent','هلال احمر'],['hospital','مرکز درمانی']];
     el.innerHTML = `
@@ -244,10 +294,18 @@
       ${d.category==='fatality' ? '<div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی فعلاً غیرفعال است؛ این داده‌ها باید پس از آماده‌شدن مخزن امن و مجوز اختصاصی متصل شوند. فایل خام فعلاً فقط در همین مرورگر نگهداری می‌شود.</div>' : `
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
-      <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
+      <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.autoMap()">تشخیص خودکار ستون‌ها</button><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
       <small class="help">${d.category==='emergency'?'مختصات اورژانس باید طول و عرض جغرافیایی اعشاری معتبر باشد؛ زمان رسیدن به صحنه در صورت عبور از نیمه‌شب به‌صورت روز بعد محاسبه می‌شود.':'برای پلیس، کد کروکی و مختصات معتبر لازم است. تا وقتی سیستم مختصات XPOSITION/YPOSITION تأیید نشده، آن‌ها را به‌عنوان طول و عرض جغرافیایی انتخاب نکنید.'}</small>`}`;
   }
   async function chooseMapping(category) { mappingCategory=category; await renderMapping(); }
+  async function autoMap() {
+    const d=await getDataset(mappingCategory); if(!d)return;
+    d.mapping=detectMapping(d.category,d.headers);
+    await putDataset(d);
+    await renderMapping();
+    const found=Object.keys(d.mapping.fields).length;
+    alert(`تشخیص خودکار انجام شد: ${fa(found)} ستون از ${fa((d.category==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).length)} فیلد پیدا شد. موارد پیدا نشده را فقط در صورت اطمینان دستی انتخاب کنید.`);
+  }
   async function saveMapping() {
     const d=await getDataset(mappingCategory); if(!d)return;
     const fields={}; (mappingCategory==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
@@ -297,7 +355,7 @@
   }
 
   window.HavadesServiceRecords = {
-    render, choose, previewFile, clearPreview, savePreview, refresh, view, chooseMapping, saveMapping, applyMapping, parseCSV,
+    render, choose, previewFile, clearPreview, savePreview, refresh, view, chooseMapping, autoMap, saveMapping, applyMapping, parseCSV,
     search:searchChanged, turnPage, backToSummary, exportCSV, remove
   };
 })();
