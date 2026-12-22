@@ -18,6 +18,7 @@
   let search = '';
   let mappingCategory = 'accident';
   const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['severity','شدت حادثه'],['collisionType','نوع برخورد'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
+  const EMS_MAP_FIELDS = [['missionId','شناسه مأموریت (الزامی)'],['centerName','نام مرکز (الزامی)'],['emergencyAddress','آدرس فوریت'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['notifiedDate','تاریخ اطلاع‌رسانی (الزامی)'],['notifiedTime','ساعت اطلاع‌رسانی (الزامی)'],['sceneArrivalTime','ساعت رسیدن به صحنه'],['transferCount','تعداد انتقال به بیمارستان'],['hospitalName','نام بیمارستان'],['hospitalArrivalTime','ساعت رسیدن به بیمارستان']];
 
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -233,31 +234,37 @@
     const d = await getDataset(mappingCategory);
     if (!d) { el.innerHTML = `<div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="callout">برای این مجموعه هنوز فایلی ذخیره نشده است. ابتدا فایل را در بخش بالا بارگذاری کنید.</div>`; return; }
     const stored = d.mapping || {};
+    const mapFields = d.category === 'emergency' ? EMS_MAP_FIELDS : MAP_FIELDS;
     const agencyOptions = [['police','پلیس راهور'],['road','راهداری'],['ems','اورژانس'],['redcrescent','هلال احمر'],['hospital','مرکز درمانی']];
     el.innerHTML = `
       <div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
       <div class="callout">فایل «${esc(d.filename)}» · ${fa(d.records.length)} ردیف · ${fa(d.headers.length)} ستون. نگاشت برای همین مجموعه ذخیره می‌شود.</div>
       ${d.category==='fatality' ? '<div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی فعلاً غیرفعال است؛ این داده‌ها باید پس از آماده‌شدن مخزن امن و مجوز اختصاصی متصل شوند. فایل خام فعلاً فقط در همین مرورگر نگهداری می‌شود.</div>' : `
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
-      <div class="grid-2">${MAP_FIELDS.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
+      <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
       <small class="help">برای پلیس، کد کروکی و مختصات معتبر نیز الزامی است. تا وقتی معنای SERIALNO/SERI و سیستم مختصات XPOSITION/YPOSITION تأیید نشده، آن‌ها را به‌صورت حدسی انتخاب نکنید. ردیف‌های بدون استان یا تاریخ معتبر ثبت نخواهند شد.</small>`}`;
   }
   async function chooseMapping(category) { mappingCategory=category; await renderMapping(); }
   async function saveMapping() {
     const d=await getDataset(mappingCategory); if(!d)return;
-    const fields={}; MAP_FIELDS.forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
+    const fields={}; (mappingCategory==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
     d.mapping={agency:$('sr-map-agency')?.value||'police',fields};
     await putDataset(d); alert('تنظیم نگاشت ذخیره شد.'); await renderMapping();
   }
   async function applyMapping() {
     const d=await getDataset(mappingCategory); if(!d)return;
     if(d.category==='fatality')return alert('اعمال مستقیم داده پزشکی قانونی فعلاً غیرفعال است تا حفاظت و مجوز اختصاصی فراهم شود.');
-    const fields={}; MAP_FIELDS.forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
+    const fields={}; (mappingCategory==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
     const agency=$('sr-map-agency')?.value||'police';
-    const required=['externalId','province','happenedAt','severity'];
-    if(required.some(k=>fields[k]===undefined))return alert('چهار ستون شناسه گزارش، استان، تاریخ/ساعت وقوع و شدت حادثه باید مشخص شوند.');
-    if(agency==='police'&&['policeCode','latitude','longitude'].some(k=>fields[k]===undefined))return alert('برای گزارش پلیس، کد کروکی و هر دو مختصات نیز باید مشخص شوند.');
+    if(d.category==='emergency'){
+      if(agency!=='ems')return alert('مجموعه اورژانس فقط باید به دستگاه اورژانس متصل شود.');
+      if(['missionId','centerName','notifiedDate','notifiedTime'].some(k=>fields[k]===undefined))return alert('برای اورژانس، شناسه مأموریت، نام مرکز، تاریخ و ساعت اطلاع‌رسانی الزامی است.');
+    } else {
+      const required=['externalId','province','happenedAt','severity'];
+      if(required.some(k=>fields[k]===undefined))return alert('چهار ستون شناسه گزارش، استان، تاریخ/ساعت وقوع و شدت حادثه باید مشخص شوند.');
+    }
+    if(d.category!=='emergency'&&agency==='police'&&['policeCode','latitude','longitude'].some(k=>fields[k]===undefined))return alert('برای گزارش پلیس، کد کروکی و هر دو مختصات نیز باید مشخص شوند.');
     if(!confirm(`نگاشت روی ${fa(d.records.length)} ردیف اجرا شود؟ اطلاعات خام حفظ می‌شود و رکوردهای تکراری دوباره ثبت نخواهند شد.`))return;
     const result=window.App?.applyServiceDataset?.({category:d.category,agency,headers:d.headers,records:d.records,fields});
     if(!result)return;
