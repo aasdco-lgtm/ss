@@ -17,7 +17,7 @@
   let page = 0;
   let search = '';
   let mappingCategory = 'accident';
-  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['severity','شدت حادثه'],['collisionType','نوع برخورد'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
+  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی GPS (در صورت وجود)'],['longitude','طول جغرافیایی GPS (در صورت وجود)'],['projectedX','XPOSITION خام (مختصات تبدیل‌نشده)'],['projectedY','YPOSITION خام (مختصات تبدیل‌نشده)'],['severity','شدت حادثه'],['collisionType','نوع برخورد'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
   const EMS_MAP_FIELDS = [['missionId','شناسه مأموریت (الزامی)'],['centerName','نام مرکز (الزامی)'],['emergencyAddress','آدرس فوریت'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['notifiedDate','تاریخ اطلاع‌رسانی (الزامی)'],['notifiedTime','ساعت اطلاع‌رسانی (الزامی)'],['sceneArrivalTime','ساعت رسیدن به صحنه'],['transferCount','تعداد انتقال به بیمارستان'],['hospitalName','نام بیمارستان'],['hospitalArrivalTime','ساعت رسیدن به بیمارستان']];
 
   const $ = id => document.getElementById(id);
@@ -266,7 +266,7 @@
       const required=['externalId','province','happenedAt','severity'];
       if(required.some(k=>fields[k]===undefined))return alert('چهار ستون شناسه گزارش، استان، تاریخ/ساعت وقوع و شدت حادثه باید مشخص شوند.');
     }
-    if(d.category!=='emergency'&&agency==='police'&&['policeCode','latitude','longitude'].some(k=>fields[k]===undefined))return alert('برای گزارش پلیس، کد کروکی و هر دو مختصات نیز باید مشخص شوند.');
+    if(d.category!=='emergency'&&agency==='police'&&fields.policeCode===undefined)return alert('برای گزارش پلیس، نگاشت کد کروکی الزامی است. مختصات GPS در صورت وجود وارد شود؛ XPOSITION/YPOSITION را فقط در فیلدهای خام X و Y نگاشت کنید.');
     if(!confirm(`نگاشت روی ${fa(d.records.length)} ردیف اجرا شود؟ اطلاعات خام حفظ می‌شود و رکوردهای تکراری دوباره ثبت نخواهند شد.`))return;
     const result=window.App?.applyServiceDataset?.({category:d.category,agency,headers:d.headers,records:d.records,fields});
     if(!result)return;
