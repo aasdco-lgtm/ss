@@ -319,7 +319,7 @@
       <div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی همچنان غیرفعال است. این بخش فقط برای ثبت نگاشتِ بررسی و مستندسازی نام ستون‌هاست؛ هیچ داده‌ای به پرونده عمومی منتقل نمی‌شود.</div>
       <div class="callout">چون ساختار و معنای ستون‌های این مجموعه هنوز تأیید نشده، سامانه مقصد پزشکی/هویتی از پیش تعیین نمی‌کند. برای هر ستون می‌توانید یک عنوان موقتِ بررسی بنویسید.</div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>ستون فایل</th><th>نمونه مقدار</th><th>عنوان موقت برای بررسی</th></tr></thead><tbody>
-      ${d.headers.map((h,i)=>`<tr><td>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</td><td>${esc(d.records[0]?.[i]??'')}</td><td><input id="sr-fatality-target-${i}" value="${esc(stored.reviewTargets?.[i]||'')}" placeholder="مثلاً فیلد بررسی ${fa(i+1)}"></td></tr>`).join('')}
+      ${d.headers.map((h,i)=>`<tr><td>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</td><td>برای حفاظت از اطلاعات شخصی، مقدار نمونه نمایش داده نمی‌شود.</td><td><input id="sr-fatality-target-${i}" value="${esc(stored.reviewTargets?.[i]||'')}" placeholder="مثلاً فیلد بررسی ${fa(i+1)}"></td></tr>`).join('')}
       </tbody></table></div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveFatalityReviewMapping()">ذخیره نگاشتِ بررسی</button></div>
       <small class="help">این نگاشت صرفاً یادداشت بررسی است و برای تشخیص خودکار یا ثبت/اتصال اطلاعات استفاده نمی‌شود. برای نگاشت معنایی واقعی، ابتدا باید فرهنگ ستون‌های فایل و مجوز پردازش آن تأیید شود.</small>
