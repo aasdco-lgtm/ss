@@ -138,9 +138,14 @@
       const index = normalized.findIndex(header => wanted.includes(header));
       if (index >= 0) fields[key] = index;
     }
-    // SERIALNO is a plausible external identifier, but is deliberately not
-    // reused as a police-code link unless the CSV has an explicit croqui column.
-    return { agency: category === 'emergency' ? 'ems' : 'police', fields };
+    // در فایل پلیسِ نمونه، اگر ستون مستقل کد کروکی وجود نداشته باشد، SERIALNO
+    // به‌عنوان شناسه گزارش و کد اتصال اولیه استفاده می‌شود؛ این فرض باید در ارائه اعلام شود.
+    let note='';
+    if (category === 'accident' && fields.policeCode === undefined && fields.externalId !== undefined) {
+      fields.policeCode = fields.externalId;
+      note='در فایل پلیس ستون مستقلی برای کد کروکی پیدا نشد؛ SERIALNO به‌صورت موقت هم شناسه گزارش و هم کد اتصال در نظر گرفته شده است. اگر کد کروکی واقعی ستون دیگری است، آن را دستی اصلاح کنید.';
+    }
+    return { agency: category === 'emergency' ? 'ems' : 'police', fields, note };
   }
 
   function detectDelimiter(text) {
@@ -291,6 +296,7 @@
     el.innerHTML = `
       <div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
       <div class="callout">فایل «${esc(d.filename)}» · ${fa(d.records.length)} ردیف · ${fa(d.headers.length)} ستون. نگاشت برای همین مجموعه ذخیره می‌شود.</div>
+      ${stored.note ? `<div class="callout">${esc(stored.note)}</div>` : ""}
       ${d.category==='fatality' ? '<div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی فعلاً غیرفعال است؛ این داده‌ها باید پس از آماده‌شدن مخزن امن و مجوز اختصاصی متصل شوند. فایل خام فعلاً فقط در همین مرورگر نگهداری می‌شود.</div>' : `
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
