@@ -17,7 +17,7 @@
   let page = 0;
   let search = '';
   let mappingCategory = 'accident';
-  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی GPS (در صورت وجود)'],['longitude','طول جغرافیایی GPS (در صورت وجود)'],['projectedX','XPOSITION خام (مختصات تبدیل‌نشده)'],['projectedY','YPOSITION خام (مختصات تبدیل‌نشده)'],['severity','شدت حادثه (در صورت وجود)'],['collisionType','نوع برخورد'],['lightCondition','وضعیت روشنایی'],['sceneCondition','وضعیت صحنه'],['distanceFrom','فاصله از مبدأ/نقطه مرجع'],['accidentAgent','عامل حادثه'],['regionType','نوع منطقه'],['impactMethod','نحوه برخورد (کد/شرح)'],['primaryCause','علت اولیه'],['policeStation','نام پاسگاه'],['stationCode','کد پاسگاه'],['provinceCode','کد استان'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
+  const MAP_FIELDS = [['externalId','شماره گزارش منبع (الزامی)'],['policeCode','کد کروکی پلیس'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','نام راه یا محور'],['latitude','عرض جغرافیایی GPS (فقط اگر واقعاً GPS است)'],['longitude','طول جغرافیایی GPS (فقط اگر واقعاً GPS است)'],['projectedX','مختصات X خام (تبدیل‌نشده)'],['projectedY','مختصات Y خام (تبدیل‌نشده)'],['severity','شدت حادثه'],['collisionType','شرح نوع برخورد'],['lightCondition','وضعیت روشنایی'],['sceneCondition','وضعیت صحنه'],['distanceFrom','فاصله از مبدأ/نقطه مرجع'],['accidentAgent','عامل حادثه'],['regionType','نوع منطقه'],['areaType','محدوده درون‌شهری/برون‌شهری'],['impactMethod','نحوه برخورد'],['primaryCause','علت اولیه'],['policeStation','نام پاسگاه'],['stationCode','کد پاسگاه'],['provinceCode','کد استان'],['roadType','نوع راه'],['shoulderType','نوع شانه راه'],['shoulderWidth','عرض شانه راه'],['routeStart','ابتدای مسیر'],['routeEnd','انتهای مسیر'],['roadLength','طول راه'],['roadWidth','عرض راه'],['intersectionControl','وضعیت کنترل تقاطع'],['trafficDirection','جهت حرکت راه'],['roadDefect','نقص راه'],['speedLimit','سرعت مجاز'],['roadMaintenance','وضعیت تعمیرات راه'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
   const EMS_MAP_FIELDS = [['missionId','شناسه مأموریت (الزامی)'],['centerName','نام مرکز (الزامی)'],['emergencyAddress','آدرس فوریت'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['notifiedDate','تاریخ اطلاع‌رسانی (الزامی)'],['notifiedTime','ساعت اطلاع‌رسانی (الزامی)'],['sceneArrivalTime','ساعت رسیدن به صحنه'],['transferCount','تعداد انتقال به بیمارستان'],['hospitalName','نام بیمارستان'],['hospitalArrivalTime','ساعت رسیدن به بیمارستان']];
 
   const $ = id => document.getElementById(id);
@@ -105,6 +105,10 @@
       province:['OSTAN','استان','نام استان'],
       happenedAt:['ACCIDENTDATE','TARIKH_SHAMSI','تاریخ و ساعت وقوع','تاریخ وقوع','زمان وقوع'],
       road:['NAM_RAH','نام راه','نام محور','محور','راه'],
+      areaType:['DARON_BRON','محدوده شهری','محدوده درون شهری','درون برون شهری'],
+      roadType:['NOE_RAH','نوع راه'], shoulderType:['NOE_SHANE_RAH','نوع شانه راه'], shoulderWidth:['ARZ_SHANE','عرض شانه'],
+      routeStart:['EBTEDA_RAH','ابتدای راه','ابتدای مسیر'], routeEnd:['ENTEHARAH','انتهای راه','انتهای مسیر'], roadLength:['TOL_RAH','طول راه'], roadWidth:['ARZ_RAH','عرض راه'],
+      intersectionControl:['KONTROL_TAGHATO','کنترل تقاطع','وضعیت کنترل تقاطع'], trafficDirection:['JAHAT_HARKAT_RAH','جهت حرکت راه'], roadDefect:['NAGHS_RAH','نقص راه'], speedLimit:['SORAT_MOJAZ','سرعت مجاز'], roadMaintenance:['TAMIRAT_RAH','تعمیرات راه','وضعیت تعمیرات راه'],
       latitude:['LATITUDE','LAT','عرض جغرافیایی GPS'],
       longitude:['LONGITUDE','LON','LONG','طول جغرافیایی GPS'],
       projectedX:['XPOSITION','مختصات X','X'],
