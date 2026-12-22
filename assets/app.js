@@ -188,6 +188,38 @@ function renderImport(){let sample=JSON.stringify({reports:[{agency:'road',exter
  let result=UI.lastImport?`<section class="card section-gap"><div class="card-title"><h2>نتیجه آخرین عملیات</h2><span class="pill blue">${num(UI.lastImport.total)} رکورد</span></div><div class="metric-strip"><div class="metric">حادثه جدید <strong>${num(UI.lastImport.created)}</strong></div><div class="metric">متصل به حادثه موجود <strong>${num(UI.lastImport.linked)}</strong></div><div class="metric">ورودی تکراری <strong>${num(UI.lastImport.duplicate)}</strong></div><div class="metric">نامعتبر <strong>${num(UI.lastImport.invalid)}</strong></div></div><div class="table-wrap section-gap"><table class="data-table"><thead><tr><th>ردیف</th><th>شناسه منبع</th><th>نتیجه</th><th>توضیح</th><th>پرونده یکتا</th></tr></thead><tbody>${UI.lastImport.results.slice(0,80).map((r,j)=>`<tr><td>${num(j+1)}</td><td>${esc(r.externalId||'—')}</td><td>${pill(r.status==='linked'?'متصل':r.status==='created'?'حادثه جدید':r.status==='duplicate'?'تکراری':'نامعتبر',r.status==='invalid'?'danger':r.status==='duplicate'?'warn':'success')}</td><td>${esc(r.message)}</td><td>${r.incidentId?`<button class="row-action" onclick="App.showIncident('${r.incidentId}')">${r.incidentId}</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></section>`:'';
  $('content').innerHTML=header('ورود و تجمیع اطلاعات','گردآوری از فایل‌های آفلاین و ورودی JSON دستگاه‌های اجرایی بدون ایجاد رکورد تکراری')+`<div class="grid-3"><div class="card"><div class="stat-label">گزارش‌های کل در دامنه</div><div class="stat-number">${num(scopeReports().length)}</div></div><div class="card"><div class="stat-label">دفعات ورود فایل / سرویس</div><div class="stat-number">${num(state.imports.length)}</div></div><div class="card"><div class="stat-label">نیازمند بررسی یکتایی</div><div class="stat-number">${num(pendingCandidates().length)}</div></div></div><section class="card section-gap">${tabs}${body}</section>${result}`;
 }
+function applyServiceDataset(payload){
+ if(!can('import'))return {message:'دسترسی ورود اطلاعات ندارید'};
+ if(!payload||!Array.isArray(payload.records)||!Array.isArray(payload.headers)||!payload.fields)return {message:'ساختار اطلاعات ورودی نامعتبر است'};
+ if(payload.category==='fatality')return {message:'ورود مستقیم پزشکی قانونی تا آماده‌شدن مسیر امن اختصاصی غیرفعال است'};
+ const agency=String(payload.agency||'');
+ if(!agencyNames[agency]||!state.agencies.some(a=>a.id===agency&&a.active))return {message:'دستگاه مقصد تعریف نشده یا غیرفعال است'};
+ if(!allowedAgency(agency))return {message:'دسترسی شما به دستگاه انتخاب‌شده مجاز نیست'};
+ const f=payload.fields, rows=payload.records;
+ const required=['externalId','province','happenedAt'];
+ if(required.some(k=>!Number.isInteger(f[k])))return {message:'نگاشت شناسه، استان و تاریخ/ساعت الزامی است'};
+ if(agency==='police'&&['policeCode','latitude','longitude'].some(k=>!Number.isInteger(f[k])))return {message:'برای پلیس، نگاشت کد کروکی و مختصات الزامی است'};
+ const value=(row,key)=>f[key]===undefined?'':String(row[f[key]]??'').trim();
+ const batch={id:id('B'),date:new Date().toISOString(),channel:'داده‌های شرح خدمات / '+agencyNames[agency],total:rows.length,created:0,linked:0,duplicate:0,invalid:0,results:[]};
+ rows.forEach((row,index)=>{
+  const input={agency,externalId:value(row,'externalId'),province:value(row,'province'),happenedAt:value(row,'happenedAt'),severity:value(row,'severity')||'injury'};
+  const keys=['policeCode','road','latitude','longitude','collisionType','injured','severeInjured','fatalities','weather','cause','details'];
+  keys.forEach(k=>{const v=value(row,k);if(v!=='')input[k]=v;});
+  if(input.happenedAt){try{input.happenedAt=Integrations.parseDateTime(input.happenedAt);}catch(e){input.happenedAt='';}}
+  for(const k of ['latitude','longitude'])if(input[k]!==undefined){const n=Number(J.latin(input[k]).replace(/[,٬]/g,''));input[k]=Number.isFinite(n)?n:null;}
+  for(const k of ['injured','severeInjured','fatalities'])if(input[k]!==undefined){const n=Number(J.latin(input[k]));input[k]=Number.isFinite(n)?n:-1;}
+  const sev={'فوتی':'fatal','منجر به فوت':'fatal','جرحی':'injury','خسارتی':'damage'};input.severity=sev[input.severity]||input.severity;
+  const col={'رخ به رخ':'headon','تصادف از عقب':'rear','از عقب':'rear','واژگونی':'rollover','جانبی':'side'};if(input.collisionType)input.collisionType=col[input.collisionType]||input.collisionType;
+  const result=ingestRecord(input);
+  const status=result.status==='created'?'created':result.status==='linked'?'linked':result.status==='duplicate'?'duplicate':'invalid';
+  batch[status]++;
+  batch.results.push({externalId:input.externalId||('ردیف '+(index+1)),status,message:result.message||'',incidentId:result.incidentId||''});
+ });
+ state.imports.unshift({...batch,results:batch.results.slice(0,100)});state.imports=state.imports.slice(0,70);
+ audit('اعمال نگاشت شرح خدمات',`${agencyNames[agency]}: ${batch.total} ردیف؛ جدید ${batch.created}، متصل ${batch.linked}، تکراری ${batch.duplicate}، نامعتبر ${batch.invalid}`);
+ saveState();
+ return {message:`نتیجه اعمال نگاشت: جدید ${num(batch.created)}، متصل به پرونده موجود ${num(batch.linked)}، تکراری ${num(batch.duplicate)}، نامعتبر ${num(batch.invalid)}. جزئیات در سوابق ورود اطلاعات ثبت شد.`,batch};
+}
 function renderServiceRecords(){window.HavadesServiceRecords.render();}
 function setImportTab(t){UI.importTab=t;render();}
 function parseCSV(text){let lines=[],fields=[],val='',quoted=false,t=String(text).replace(/^\uFEFF/,'');for(let k=0;k<t.length;k++){let c=t[k];if(c==='"'){if(quoted&&t[k+1]==='"'){val+='"';k++;}else quoted=!quoted;}else if(c===','&&!quoted){fields.push(val);val='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&t[k+1]==='\n')k++;fields.push(val);if(fields.some(x=>x.trim()))lines.push(fields);fields=[];val='';}else val+=c;}fields.push(val);if(fields.some(x=>x.trim()))lines.push(fields);let keys=lines.shift()?.map(s=>s.trim());if(!keys?.length)throw Error('فایل CSV فاقد سربرگ معتبر است');return lines.map(row=>Object.fromEntries(keys.map((k,j)=>[k,row[j]??''])));}
@@ -286,7 +318,7 @@ function render(){currentUser=currentUser&&state.users.find(u=>u.username===curr
 function boot(){try{state=JSON.parse(localStorage.getItem(KEY));if(!state||state.version!==1||!Array.isArray(state.incidents)||!Array.isArray(state.reports))throw Error('init');}catch{state=createSeedState();saveState();}
  if(!Array.isArray(state.integrations))state.integrations=Integrations.defaults();if(!Array.isArray(state.integrationLogs))state.integrationLogs=[];if(!Array.isArray(state.supportRequests))state.supportRequests=[];if(!Array.isArray(state.medicoLegalRecords))state.medicoLegalRecords=[];syncAgencyRegistry();upgradeDemoNationalIds();upgradeIntegrationFields();seedAgencyCoverageV143(state);saveState();currentUser=getUser();UI.province='all';$('logout').addEventListener('click',logout);$('menu-toggle').addEventListener('click',()=>{let side=$('sidebar');side.classList.toggle('open');let shade=document.querySelector('.mobile-shade');if(!shade){shade=document.createElement('div');shade.className='mobile-shade';document.body.appendChild(shade);shade.onclick=()=>{side.classList.remove('open');shade.classList.remove('show');};}shade.classList.toggle('show',side.classList.contains('open'));});
  document.addEventListener('change',e=>{if(e.target.id==='filter-from'){UI.from=e.target.value;render();}if(e.target.id==='filter-to'){UI.to=e.target.value;render();}});render();}
-window.App={showIncident,setReportView,openReport,setIncidentView,login,selectDemo,logout,go,setFilter,resetFilters,searchIncident,showIncident,closeModal,toggleRisk,changeEntryAgency,submitEntry,importFile,applyJSON,loadSampleJSON,setImportTab,dismissCandidate,manualMerge,confirmMerge,setLayer,setHotspotFilter,setReport,exportData,showUserForm,saveUser,backup,restore,resetSample,runTests,downloadAttachment};
+window.App={applyServiceDataset,showIncident,setReportView,openReport,setIncidentView,login,selectDemo,logout,go,setFilter,resetFilters,searchIncident,showIncident,closeModal,toggleRisk,changeEntryAgency,submitEntry,importFile,applyJSON,loadSampleJSON,setImportTab,dismissCandidate,manualMerge,confirmMerge,setLayer,setHotspotFilter,setReport,exportData,showUserForm,saveUser,backup,restore,resetSample,runTests,downloadAttachment};
 AgencyUI=window.HavadesAgencyManagement.init({getState:()=>state,saveState,audit,toast,render,header,esc,num,pill,can,syncAgencyRegistry,openModal,closeModal});Object.assign(window.App,AgencyUI.actions);
 PersonUI=window.HavadesPersonSearch.init({getState:()=>state,getRows:()=>scopedIncidents(false),getLegal:()=>state.medicoLegalRecords.filter(r=>allowedProvince(r.province)),saveState,audit,render,header,esc,num,pill,fmtDateTime,can,agencyIcon,agencyName:k=>agencyNames[k]||k});Object.assign(window.App,PersonUI.actions);
 ServiceUI=window.HavadesServiceUI.init({getState:()=>state,saveState,audit,toast,render,header,esc,num,pill,fmtDateTime,agencyIcon,seed:Seed,can,user:()=>currentUser,downloadFile,ingestRecord,cleanRecord,validateReport,allowedProvince,allowedAgency,go,openModal});Object.assign(window.App,ServiceUI.actions);
