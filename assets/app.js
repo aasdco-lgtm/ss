@@ -43,7 +43,7 @@ const UI={page:'dashboard',province:'all',from:'',to:'',road:'',search:'',entryA
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>J.faDigits(Number(v||0).toLocaleString('en-US'));
 const fmtDate=v=>{if(!v)return '—';const day=String(v).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return '—';const parsed=new Date(day+'T12:00:00Z');if(Number.isNaN(+parsed)||parsed.toISOString().slice(0,10)!==day)return '—';return J.fmt(day);};
-const fmtDateTime=v=>{if(!v)return '—';const value=String(v);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?/.test(value))return '—';const time=value.slice(11,16);if(!/^\d{2}:\d{2}$/.test(time))return '—';return fmtDate(value)+' '+J.faDigits(time);};
+const fmtDateTime=v=>{if(!v)return '—';const value=String(v);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?/.test(value))return '—';const time=value.slice(11,16);if(!/^\d{2}:\d{2}$/.test(time)||Number(time.slice(0,2))>23||Number(time.slice(3,5))>59)return '—';const day=fmtDate(value);return day==='—'?'—':day+' '+J.faDigits(time);};
 const id=prefix=>prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
 const asInt=v=>Math.max(0,parseInt(v,10)||0);
 const hasGPS=r=>r&&Number.isFinite(+r.latitude)&&Number.isFinite(+r.longitude)&&r.latitude!==''&&r.longitude!==''&&r.latitude!=null&&r.longitude!=null;
