@@ -196,13 +196,13 @@ function applyServiceDataset(payload){
  if(!agencyNames[agency]||!state.agencies.some(a=>a.id===agency&&a.active))return {message:'دستگاه مقصد تعریف نشده یا غیرفعال است'};
  if(!allowedAgency(agency))return {message:'دسترسی شما به دستگاه انتخاب‌شده مجاز نیست'};
  const f=payload.fields, rows=payload.records;
- const required=['externalId','province','happenedAt'];
+ const required=['externalId','province','happenedAt','severity'];
  if(required.some(k=>!Number.isInteger(f[k])))return {message:'نگاشت شناسه، استان و تاریخ/ساعت الزامی است'};
  if(agency==='police'&&['policeCode','latitude','longitude'].some(k=>!Number.isInteger(f[k])))return {message:'برای پلیس، نگاشت کد کروکی و مختصات الزامی است'};
  const value=(row,key)=>f[key]===undefined?'':String(row[f[key]]??'').trim();
  const batch={id:id('B'),date:new Date().toISOString(),channel:'داده‌های شرح خدمات / '+agencyNames[agency],total:rows.length,created:0,linked:0,duplicate:0,invalid:0,results:[]};
  rows.forEach((row,index)=>{
-  const input={agency,externalId:value(row,'externalId'),province:value(row,'province'),happenedAt:value(row,'happenedAt'),severity:value(row,'severity')||'injury'};
+  const input={agency,externalId:value(row,'externalId'),province:value(row,'province'),happenedAt:value(row,'happenedAt'),severity:value(row,'severity')};
   const keys=['policeCode','road','latitude','longitude','collisionType','injured','severeInjured','fatalities','weather','cause','details'];
   keys.forEach(k=>{const v=value(row,k);if(v!=='')input[k]=v;});
   if(input.happenedAt){try{input.happenedAt=Integrations.parseDateTime(input.happenedAt);}catch(e){input.happenedAt='';}}
