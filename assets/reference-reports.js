@@ -98,7 +98,7 @@
   const legal=(A.getState().medicoLegalRecords||[]).filter(r=>(!A.user()?.province||A.user().province==='all'||r.province===A.user().province)).filter(()=>A.can('medicolegal')||A.user()?.agency==='all').map(r=>({...r,_kind:'legal',agency:'medicolegal',externalId:r.recordId||r.licenseNo,title:'اعلام پزشکی قانونی',happenedAt:r.incidentDate||'',road:r.center||'',fatalities:1,injured:0}));
   return [...reports,...ems,...legal].filter(r=>{
    if(U.msgFrom&&dateOnly(r.happenedAt)<U.msgFrom)return false;if(U.msgTo&&dateOnly(r.happenedAt)>U.msgTo)return false;
-   if(U.msgProvince!=='all'&&r.province&&r.province!==U.msgProvince)return false;
+   if(U.msgProvince!=='all'&&r.province!==U.msgProvince)return false;
    if(U.msgAgency!=='all'&&r.agency!==U.msgAgency)return false;
    const status=r._kind==='report'?(r.notificationStatus||'received'):(r.linkStatus==='confirmed'?'confirmed':r.linkStatus==='pending'?'pending':'received');
    if(U.msgStatus!=='all'&&status!==U.msgStatus)return false;
@@ -123,14 +123,13 @@
   const r=(A.getState().emsRecords||[]).find(x=>x.id===recordId),incident=A.getRows().find(i=>i.id===incidentId);
   if(!r||!incident)return A.toast('مأموریت یا پرونده معتبر نیست یا خارج از محدوده دسترسی است','danger');
   r.incidentId=incident.id;r.linkStatus='confirmed';r.linkedAt=new Date().toISOString();r.linkedBy=A.user()?.username||'operator';
-  if(!A.saveState())return;
-  A.audit('تأیید اتصال مأموریت اورژانس',r.missionId+' → '+incident.id);A.closeModal();A.render();A.toast('اتصال مأموریت اورژانس تأیید شد','success');
+  A.audit('تأیید اتصال مأموریت اورژانس',r.missionId+' → '+incident.id);if(!A.saveState())return;A.closeModal();A.render();A.toast('اتصال مأموریت اورژانس تأیید شد','success');
  }
  function emsUnlink(recordId){
   if(!A.can('review'))return A.toast('مجوز لغو اتصال ندارید','danger');
   const r=(A.getState().emsRecords||[]).find(x=>x.id===recordId);if(!r)return;
   const old=r.incidentId;r.incidentId='';r.linkStatus='pending';r.linkedAt='';r.linkedBy='';
-  if(!A.saveState())return;A.audit('لغو اتصال مأموریت اورژانس',r.missionId+' ← '+old);A.closeModal();A.render();A.toast('اتصال لغو شد؛ مأموریت حذف نشد','success');
+  A.audit('لغو اتصال مأموریت اورژانس',r.missionId+' ← '+old);if(!A.saveState())return;A.closeModal();A.render();A.toast('اتصال لغو شد؛ مأموریت حذف نشد','success');
  }
  function renderMessages(){
   let msgs=messageData(),maxPage=Math.max(1,Math.ceil(msgs.length/U.msgPageSize));U.msgPage=Math.max(1,Math.min(maxPage,U.msgPage));let slice=msgs.slice((U.msgPage-1)*U.msgPageSize,U.msgPage*U.msgPageSize);
