@@ -201,6 +201,9 @@
           <small>${d ? `${fa(d.headers.length)} ستون · ${esc(d.filename)}` : 'هنوز فایلی وارد نشده'}</small>
           ${d ? `<div class="form-actions"><button class="button small-button" onclick="HavadesServiceRecords.view('${d.category}')">مشاهده رکوردها</button><button class="button ghost small-button" onclick="HavadesServiceRecords.exportCSV('${d.category}')">خروجی CSV</button><button class="button ghost small-button" onclick="HavadesServiceRecords.remove('${d.category}')">حذف مجموعه</button></div>` : ''}
         </div>`).join('')}</div>`;
+      const ems = window.App?.getEmsRecords?.() || [];
+      if (ems.length) el.innerHTML += `<section class="card section-gap" style="padding:14px"><div class="card-title"><h3>مأموریت‌های اورژانس ثبت‌شده</h3><strong>${fa(ems.length)} مأموریت</strong></div><div class="table-wrap"><table class="data-table"><thead><tr><th>شناسه مأموریت</th><th>مرکز</th><th>تاریخ اطلاع</th><th>ساعت اطلاع</th><th>زمان رسیدن (دقیقه)</th><th>انتقال</th><th>بیمارستان</th></tr></thead><tbody>${ems.slice(-20).reverse().map(x=>`<tr><td>${esc(x.missionId)}</td><td>${esc(x.centerName)}</td><td>${esc(x.notifiedDate)}</td><td>${esc(x.notifiedTime)}</td><td>${x.responseMinutes===null?'—':fa(Math.round(x.responseMinutes*100)/100)}</td><td>${x.transferCount===null?'—':fa(x.transferCount)}</td><td>${esc(x.hospitalName||'—')}</td></tr>`).join('')}</tbody></table></div><small class="help">این مأموریت‌ها جدا از پرونده‌های تصادف نگهداری می‌شوند و هنوز به حادثه‌ای متصل نشده‌اند.</small></section>`;
+
       await renderMapping();
       if (window.__srCurrent) await view(window.__srCurrent);
     } catch (e) { el.textContent = 'خطا در خواندن حافظه مرورگر: ' + e.message; }
