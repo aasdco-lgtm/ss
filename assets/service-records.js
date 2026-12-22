@@ -103,7 +103,7 @@
       externalId:['SERIALNO','شناسه گزارش','شماره گزارش','کد گزارش','شناسه'],
       policeCode:['POLICECODE','کد کروکی','شماره کروکی','شماره كروكي','کروکی'],
       province:['OSTAN','استان','نام استان'],
-      happenedAt:['ACCIDENTDATE','تاریخ و ساعت وقوع','تاریخ وقوع','زمان وقوع'],
+      happenedAt:['ACCIDENTDATE','TARIKH_SHAMSI','تاریخ و ساعت وقوع','تاریخ وقوع','زمان وقوع'],
       road:['NAM_RAH','نام راه','نام محور','محور','راه'],
       latitude:['LATITUDE','LAT','عرض جغرافیایی GPS'],
       longitude:['LONGITUDE','LON','LONG','طول جغرافیایی GPS'],
@@ -136,7 +136,13 @@
     const fields = {};
     for (const [key, candidates] of Object.entries(aliases)) {
       const wanted = candidates.map(normalizeHeader);
-      const index = normalized.findIndex(header => wanted.includes(header));
+      // Candidate order is intentional: ACCIDENTDATE takes precedence over
+      // TARIKH_SHAMSI when both are present; the latter is a fallback only.
+      let index = -1;
+      for (const candidate of wanted) {
+        index = normalized.findIndex(header => header === candidate);
+        if (index >= 0) break;
+      }
       if (index >= 0) fields[key] = index;
     }
     // شناسه گزارش و کد کروکی دو مفهوم مستقل‌اند؛ هرگز SERIALNO را جایگزین کد کروکی نکن.
@@ -299,7 +305,7 @@
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.autoMap()">تشخیص خودکار ستون‌ها</button><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
-      <small class="help">${d.category==='emergency'?'مختصات اورژانس باید طول و عرض جغرافیایی اعشاری معتبر باشد؛ زمان رسیدن به صحنه در صورت عبور از نیمه‌شب به‌صورت روز بعد محاسبه می‌شود.':'برای پلیس، شناسه گزارش، استان و تاریخ/ساعت لازم است. اگر فایل شدت حادثه نداشته باشد، شدت «نامشخص» می‌ماند؛ NOE_TASADOF به‌عنوان نوع تصادف نگاشت می‌شود. کد کروکی اختیاری است؛ در نبود آن اتصال خودکار انجام نمی‌شود. XPOSITION/YPOSITION خام‌اند و تا تأیید سیستم مختصات نباید به GPS تبدیل شوند.'}</small>`}`;
+      <small class="help">${d.category==='emergency'?'مختصات اورژانس باید طول و عرض جغرافیایی اعشاری معتبر باشد؛ زمان رسیدن به صحنه در صورت عبور از نیمه‌شب به‌صورت روز بعد محاسبه می‌شود.':'برای پلیس، شناسه گزارش، استان و تاریخ/ساعت لازم است. اگر فایل شدت حادثه نداشته باشد، شدت «نامشخص» می‌ماند؛ NOE_TASADOF برای شدت و NOE_BARKHORD برای نوع برخورد استفاده می‌شود. در صورت وجود هر دو تاریخ، ACCIDENTDATE اولویت دارد و TARIKH_SHAMSI فقط جایگزین تاریخ نامعتبر/غایب است. کد کروکی اختیاری است؛ در نبود آن اتصال خودکار انجام نمی‌شود. XPOSITION/YPOSITION خام‌اند و تا تأیید سیستم مختصات نباید به GPS تبدیل شوند.'}</small>`}`;
   }
   async function chooseMapping(category) { mappingCategory=category; await renderMapping(); }
   async function autoMap() {
