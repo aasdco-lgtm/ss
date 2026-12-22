@@ -140,7 +140,7 @@
     if (preview) showPreview();
   }
 
-  function choose(value) { selected = value; preview = null; page = 0; search = ''; render(); }
+  function choose(value) { selected = value; mappingCategory = value; preview = null; page = 0; search = ''; render(); }
   function clearPreview() { preview = null; const el = $('sr-preview'); if (el) el.innerHTML = ''; }
   async function previewFile() {
     const file = $('sr-file')?.files?.[0];
@@ -222,7 +222,7 @@
     const el = $('sr-mapping');
     if (!el) return;
     const d = await getDataset(mappingCategory);
-    if (!d) { el.innerHTML = '<div class="callout">برای این مجموعه هنوز فایلی ذخیره نشده است.</div>'; return; }
+    if (!d) { el.innerHTML = `<div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="callout">برای این مجموعه هنوز فایلی ذخیره نشده است. ابتدا فایل را در بخش بالا بارگذاری کنید.</div>`; return; }
     const stored = d.mapping || {};
     const agencyOptions = [['police','پلیس راهور'],['road','راهداری'],['ems','اورژانس'],['redcrescent','هلال احمر'],['hospital','مرکز درمانی']];
     el.innerHTML = `
