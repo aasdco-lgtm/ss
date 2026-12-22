@@ -30,7 +30,7 @@
  function parseDateTime(v){
   if(v==null||v==='')return '';
   const s=normalizeDigits(v).trim();
-  const re=/^(?:(\\d{4})[\\/-](\\d{1,2})[\\/-](\\d{1,2})|(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4}))(?:[ T]+(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?\\s*(AM|PM)?)?$/i;
+  const re=/^(?:(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})|(\d{1,2})[-\/](\d{1,2})[-\/](\d{4}))(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(AM|PM)?)?$/i;
   const m=s.match(re);
   if(m){
    let y,mo,d;
@@ -49,7 +49,9 @@
    if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return '';
    return String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
   }
-  if(!Number.isNaN(Date.parse(s)))return s;
+  // Accept only strict ISO values here; Date.parse() guesses many ambiguous
+  // date formats and can silently reinterpret Jalali source text.
+  if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(s)&&!Number.isNaN(Date.parse(s)))return s;
   return '';
  }
  function transformValue(raw,m){if(raw===null||raw===undefined||raw==='')raw=m.defaultValue??'';if(raw===''||raw===null||raw===undefined)return '';
