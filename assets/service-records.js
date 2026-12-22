@@ -265,7 +265,7 @@
     el.innerHTML = `
       <div class="callout">فایل «${esc(preview.filename)}» خوانده شد؛ ${fa(preview.headers.length)} ستون و ${fa(preview.records.length)} رکورد شناسایی شد. هنوز چیزی ذخیره نشده است.</div>
       <div class="table-wrap section-gap"><table class="data-table"><thead><tr>${preview.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${sample.map(r=>`<tr>${preview.headers.map((h,i)=>`<td>${esc(r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <tbody>${sample.map(r=>`<tr>${preview.headers.map((h,i)=>`<td>${preview.category==='fatality'?'••••••':esc(r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <div class="form-actions"><button class="button" type="button" onclick="HavadesServiceRecords.savePreview()">ذخیره کامل همین فایل</button></div>`;
   }
   async function savePreview() {
@@ -316,7 +316,7 @@
       <div class="field"><label for="sr-search">جست‌وجو در تمام ستون‌ها</label>
         <input id="sr-search" value="${esc(search)}" placeholder="عبارت مورد نظر..." oninput="HavadesServiceRecords.search(this.value)"></div>
       <div class="table-wrap"><table class="data-table"><thead><tr>${d.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(r=>`<tr>${d.headers.map((h,i)=>`<td>${esc(r[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${d.headers.length}">رکوردی پیدا نشد.</td></tr>`}</tbody></table></div>
+      <tbody>${rows.map(r=>`<tr>${d.headers.map((h,i)=>`<td>${category==='fatality'?'••••••':esc(r[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${d.headers.length}">رکوردی پیدا نشد.</td></tr>`}</tbody></table></div>
       <div class="form-actions"><button class="button ghost small-button" ${page===0?'disabled':''} onclick="HavadesServiceRecords.turnPage(-1)">قبلی</button>
       <span>صفحه ${fa(page+1)} از ${fa(pages)}</span>
       <button class="button ghost small-button" ${page>=pages-1?'disabled':''} onclick="HavadesServiceRecords.turnPage(1)">بعدی</button></div>
@@ -335,7 +335,7 @@
       <div class="callout">فایل «${esc(d.filename)}» · ${fa(d.records.length)} ردیف · ${fa(d.headers.length)} ستون. نگاشت برای همین مجموعه ذخیره می‌شود.</div>
       ${stored.note ? `<div class="callout">${esc(stored.note)}</div>` : ""}
       ${d.category==='fatality' ? `
-      <div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی همچنان غیرفعال است. این بخش فقط برای ثبت نگاشتِ بررسی و مستندسازی نام ستون‌هاست؛ هیچ داده‌ای به پرونده عمومی منتقل نمی‌شود.</div>
+      <div class="callout">این بخش فایل اصلی را در حافظه محلی نگه می‌دارد و مقدار سلول‌های پزشکی قانونی را نمایش نمی‌دهد. برای ورود ردیف‌ها به صفحه «اعلام‌های پزشکی قانونی» از همان صفحه، گزینه «ورود فایل CSV پزشکی قانونی» را انتخاب کنید؛ اتصال به حادثه پس از ورود و با تأیید کارشناس انجام می‌شود.</div>
       <div class="callout">چون ساختار و معنای ستون‌های این مجموعه هنوز تأیید نشده، سامانه مقصد پزشکی/هویتی از پیش تعیین نمی‌کند. برای هر ستون می‌توانید یک عنوان موقتِ بررسی بنویسید.</div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>ستون فایل</th><th>نمونه مقدار</th><th>عنوان موقت برای بررسی</th></tr></thead><tbody>
       ${d.headers.map((h,i)=>{const mapped=Object.entries(stored.fields||{}).find(([,column])=>column===i)?.[0]||'';const suggested=FATALITY_MAP_FIELDS.find(([key])=>key===mapped)?.[1]||'';return `<tr><td>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</td><td>برای حفاظت از اطلاعات شخصی، مقدار نمونه نمایش داده نمی‌شود.</td><td><input id="sr-fatality-target-${i}" value="${esc(stored.reviewTargets?.[i]||suggested)}" placeholder="${esc(suggested||'عنوان فیلد برای بررسی')}"></td></tr>`;}).join('')}
