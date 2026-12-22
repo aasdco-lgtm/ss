@@ -27,7 +27,31 @@
  function parsePayload(raw,fmt='json'){if(typeof raw!=='string')return raw;try{return fmt==='csv'?csv(raw):JSON.parse(raw.replace(/^\uFEFF/,''));}catch(e){throw Error('خواندن '+fmt.toUpperCase()+' ناموفق بود: '+e.message);}}
  function inferSchema(row,prefix='',depth=0){if(!row||typeof row!=='object'||Array.isArray(row)||depth>4)return [];return Object.entries(row).flatMap(([key,v])=>{const p=prefix?prefix+'.'+key:key;if(v&&typeof v==='object'&&!Array.isArray(v))return inferSchema(v,p,depth+1);return [{path:p,type:v===null?'string':Array.isArray(v)?'array':typeof v==='number'?'number':typeof v==='boolean'?'boolean':'string',required:false}];});}
  function normalizeDigits(v){return String(v).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));}
- function parseDateTime(v){if(v==null||v==='')return '';const s=normalizeDigits(v).trim();if(/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}/.test(s)){let m=s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);if(m){let y=+m[1],mo=+m[2],d=+m[3];if(y>=1200&&y<=1600){if(!global.Jalali)throw Error('مبدل تاریخ شمسی بارگذاری نشده');let iso=global.Jalali.fromJalali(y,mo,d);if(!iso||!/^\d{4}-\d\d-\d\d$/.test(iso))throw Error('تاریخ شمسی نامعتبر');return iso+'T'+(m[4]||'00').padStart(2,'0')+':'+(m[5]||'00')+':'+(m[6]||'00');}return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}T${(m[4]||'00').padStart(2,'0')}:${m[5]||'00'}:${m[6]||'00'}`;}}if(!Number.isNaN(Date.parse(s)))return s;throw Error('زمان نامعتبر: '+s);}
+ function parseDateTime(v){
+  if(v==null||v==='')return '';
+  const s=normalizeDigits(v).trim();
+  const re=/^(?:(\\d{4})[\\/-](\\d{1,2})[\\/-](\\d{1,2})|(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4}))(?:[ T]+(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?\\s*(AM|PM)?)?$/i;
+  const m=s.match(re);
+  if(m){
+   let y,mo,d;
+   if(m[1]){y=+m[1];mo=+m[2];d=+m[3];}
+   else{mo=+m[4];d=+m[5];y=+m[6];}
+   let hh=+(m[7]||0),mm=+(m[8]||0),ss=+(m[9]||0),ampm=(m[10]||'').toUpperCase();
+   if(mm>59||ss>59)return '';
+   if(ampm){if(hh<1||hh>12)return '';hh=(hh%12)+(ampm==='PM'?12:0);}else if(hh>23)return '';
+   if(y>=1200&&y<=1600){
+    if(!global.Jalali)return '';
+    const iso=global.Jalali.fromJalali(y,mo,d);
+    if(!iso||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(iso))return '';
+    return iso+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+   }
+   const dt=new Date(Date.UTC(y,mo-1,d));
+   if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return '';
+   return String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  }
+  if(!Number.isNaN(Date.parse(s)))return s;
+  return '';
+ }
  function transformValue(raw,m){if(raw===null||raw===undefined||raw==='')raw=m.defaultValue??'';if(raw===''||raw===null||raw===undefined)return '';
   let v=raw, key=String(v).trim();if(m.valueMap&&Object.hasOwn(m.valueMap,key))v=m.valueMap[key];else if(m.transform==='enum'&&enums[m.target]&&Object.hasOwn(enums[m.target],key))v=enums[m.target][key];
   switch(m.transform){case'number':{let n=Number(normalizeDigits(v).replace(/[,٬]/g,'').replace(/٫/g,'.'));if(!Number.isFinite(n))throw Error('عدد نامعتبر');return n;}case'integer':{let n=Number(normalizeDigits(v).replace(/[,٬]/g,'').replace(/٫/g,'.'));if(!Number.isFinite(n)||!Number.isInteger(n))throw Error('عدد صحیح نامعتبر');return n;}case'boolean':return v===true||['true','1','yes','بله'].includes(String(v).toLowerCase());case'datetime':return parseDateTime(v);case'trim':return String(v).trim();case'uppercase':return String(v).trim().toUpperCase();case'enum':return String(v).trim();default:return String(v);}}
