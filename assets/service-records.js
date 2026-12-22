@@ -245,7 +245,7 @@
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
-      <small class="help">برای پلیس، کد کروکی و مختصات معتبر نیز الزامی است. تا وقتی معنای SERIALNO/SERI و سیستم مختصات XPOSITION/YPOSITION تأیید نشده، آن‌ها را به‌صورت حدسی انتخاب نکنید. ردیف‌های بدون استان یا تاریخ معتبر ثبت نخواهند شد.</small>`}`;
+      <small class="help">${d.category==='emergency'?'مختصات اورژانس باید طول و عرض جغرافیایی اعشاری معتبر باشد؛ زمان رسیدن به صحنه در صورت عبور از نیمه‌شب به‌صورت روز بعد محاسبه می‌شود.':'برای پلیس، کد کروکی و مختصات معتبر لازم است. تا وقتی سیستم مختصات XPOSITION/YPOSITION تأیید نشده، آن‌ها را به‌عنوان طول و عرض جغرافیایی انتخاب نکنید.'}</small>`}`;
   }
   async function chooseMapping(category) { mappingCategory=category; await renderMapping(); }
   async function saveMapping() {
