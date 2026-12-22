@@ -315,7 +315,15 @@
       <div class="field"><label for="sr-map-category">مجموعه داده</label><select id="sr-map-category" onchange="HavadesServiceRecords.chooseMapping(this.value)">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${mappingCategory===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
       <div class="callout">فایل «${esc(d.filename)}» · ${fa(d.records.length)} ردیف · ${fa(d.headers.length)} ستون. نگاشت برای همین مجموعه ذخیره می‌شود.</div>
       ${stored.note ? `<div class="callout">${esc(stored.note)}</div>` : ""}
-      ${d.category==='fatality' ? '<div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی فعلاً غیرفعال است؛ این داده‌ها باید پس از آماده‌شدن مخزن امن و مجوز اختصاصی متصل شوند. فایل خام فعلاً فقط در همین مرورگر نگهداری می‌شود.</div>' : `
+      ${d.category==='fatality' ? `
+      <div class="callout">اعمال مستقیم اطلاعات پزشکی قانونی به پرونده‌های عمومی همچنان غیرفعال است. این بخش فقط برای ثبت نگاشتِ بررسی و مستندسازی نام ستون‌هاست؛ هیچ داده‌ای به پرونده عمومی منتقل نمی‌شود.</div>
+      <div class="callout">چون ساختار و معنای ستون‌های این مجموعه هنوز تأیید نشده، سامانه مقصد پزشکی/هویتی از پیش تعیین نمی‌کند. برای هر ستون می‌توانید یک عنوان موقتِ بررسی بنویسید.</div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>ستون فایل</th><th>نمونه مقدار</th><th>عنوان موقت برای بررسی</th></tr></thead><tbody>
+      ${d.headers.map((h,i)=>`<tr><td>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</td><td>${esc(d.records[0]?.[i]??'')}</td><td><input id="sr-fatality-target-${i}" value="${esc(stored.reviewTargets?.[i]||'')}" placeholder="مثلاً فیلد بررسی ${fa(i+1)}"></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveFatalityReviewMapping()">ذخیره نگاشتِ بررسی</button></div>
+      <small class="help">این نگاشت صرفاً یادداشت بررسی است و برای تشخیص خودکار یا ثبت/اتصال اطلاعات استفاده نمی‌شود. برای نگاشت معنایی واقعی، ابتدا باید فرهنگ ستون‌های فایل و مجوز پردازش آن تأیید شود.</small>
+      ` : `
       <div class="field"><label for="sr-map-agency">دستگاه مقصد</label><select id="sr-map-agency">${agencyOptions.map(([k,v])=>`<option value="${k}" ${(stored.agency|| (d.category==='emergency'?'ems':'police'))===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="grid-2">${mapFields.map(([key,label])=>`<div class="field"><label for="sr-map-${key}">${label}</label><select id="sr-map-${key}"><option value="">-- انتخاب ستون --</option>${d.headers.map((h,i)=>`<option value="${i}" ${String(stored.fields?.[key]??'')===String(i)?'selected':''}>${esc(h||'(بدون عنوان)')} · ستون ${fa(i+1)}</option>`).join('')}</select></div>`).join('')}</div>
       <div class="form-actions"><button class="button ghost" type="button" onclick="HavadesServiceRecords.autoMap()">تشخیص خودکار ستون‌ها</button><button class="button ghost" type="button" onclick="HavadesServiceRecords.saveMapping()">ذخیره نگاشت</button><button class="button" type="button" onclick="HavadesServiceRecords.applyMapping()">اعمال نگاشت و ثبت اطلاعات</button></div>
@@ -335,6 +343,15 @@
     const fields={}; (mappingCategory==='emergency'?EMS_MAP_FIELDS:MAP_FIELDS).forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
     d.mapping={agency:$('sr-map-agency')?.value||'police',fields};
     await putDataset(d); alert('تنظیم نگاشت ذخیره شد.'); await renderMapping();
+  }
+  async function saveFatalityReviewMapping() {
+    if (mappingCategory !== 'fatality') return;
+    const d = await getDataset('fatality'); if (!d) return;
+    const reviewTargets = d.headers.map((_, i) => $('sr-fatality-target-' + i)?.value?.trim() || '');
+    d.mapping = { ...(d.mapping || {}), reviewTargets };
+    await putDataset(d);
+    alert('یادداشت نگاشت بررسی ذخیره شد؛ هیچ اطلاعاتی به پرونده‌های عمومی منتقل نشد.');
+    await renderMapping();
   }
   async function applyMapping() {
     const d=await getDataset(mappingCategory); if(!d)return;
@@ -379,7 +396,7 @@
   }
 
   window.HavadesServiceRecords = {
-    render, choose, previewFile, clearPreview, savePreview, refresh, view, chooseMapping, autoMap, saveMapping, applyMapping, parseCSV,
+    render, choose, previewFile, clearPreview, savePreview, refresh, view, chooseMapping, autoMap, saveMapping, saveFatalityReviewMapping, applyMapping, parseCSV,
     search:searchChanged, turnPage, backToSummary, exportCSV, remove
   };
 })();
