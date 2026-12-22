@@ -114,7 +114,7 @@
  function emsLinkOpen(id){
   if(!A.can('review'))return A.toast('برای اتصال مأموریت، مجوز بررسی لازم است','danger');
   const r=(A.getState().emsRecords||[]).find(x=>x.id===id);if(!r)return;
-  const parseDay=v=>{const s=String(v||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);return m?Date.UTC(+m[3],+m[2]-1,+m[1]):NaN;};
+  const parseDay=v=>{const s=String(v||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);m=s.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);if(m)return +m[1]>=1700?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN;m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);return m?Date.UTC(+m[3],+m[2]-1,+m[1]):NaN;};
   const haversine=(a,b)=>{const rad=x=>x*Math.PI/180,dLat=rad(b.latitude-a.latitude),dLon=rad(b.longitude-a.longitude),x=Math.sin(dLat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
   const validGps=(lat,lon)=>lat!==null&&lat!==undefined&&lat!==''&&lon!==null&&lon!==undefined&&lon!==''&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;
   const emsDay=parseDay(r.notifiedDate),hasGps=validGps(r.latitude,r.longitude);
