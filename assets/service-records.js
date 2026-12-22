@@ -96,7 +96,7 @@
   function normalizeHeader(value) {
     return String(value || '').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
       .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-      .toLowerCase().replace(/[\\s_\\-ـ()\\[\\]{}:：./\\\\]+/g,'').trim();
+      .toLowerCase().replace(/[\\s_\\-ـ().:：\\/]+/g,'').trim();
   }
   const HEADER_ALIASES = {
     accident: {
