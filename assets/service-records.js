@@ -246,8 +246,8 @@
     if(d.category==='fatality')return alert('اعمال مستقیم داده پزشکی قانونی فعلاً غیرفعال است تا حفاظت و مجوز اختصاصی فراهم شود.');
     const fields={}; MAP_FIELDS.forEach(([k])=>{const v=$('sr-map-'+k)?.value;if(v!=='')fields[k]=Number(v);});
     const agency=$('sr-map-agency')?.value||'police';
-    const required=['externalId','province','happenedAt'];
-    if(required.some(k=>fields[k]===undefined))return alert('سه ستون شناسه گزارش، استان و تاریخ/ساعت وقوع باید مشخص شوند.');
+    const required=['externalId','province','happenedAt','severity'];
+    if(required.some(k=>fields[k]===undefined))return alert('چهار ستون شناسه گزارش، استان، تاریخ/ساعت وقوع و شدت حادثه باید مشخص شوند.');
     if(agency==='police'&&['policeCode','latitude','longitude'].some(k=>fields[k]===undefined))return alert('برای گزارش پلیس، کد کروکی و هر دو مختصات نیز باید مشخص شوند.');
     if(!confirm(`نگاشت روی ${fa(d.records.length)} ردیف اجرا شود؟ اطلاعات خام حفظ می‌شود و رکوردهای تکراری دوباره ثبت نخواهند شد.`))return;
     const result=window.App?.applyServiceDataset?.({category:d.category,agency,headers:d.headers,records:d.records,fields});
