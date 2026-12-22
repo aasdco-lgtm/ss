@@ -237,7 +237,7 @@ function applyServiceDataset(payload){
   if(input.happenedAt){try{input.happenedAt=Integrations.parseDateTime(input.happenedAt);}catch(e){input.happenedAt='';}}
   for(const k of ['latitude','longitude'])if(input[k]!==undefined){const n=Number(J.latin(input[k]).replace(/[,٬]/g,''));input[k]=Number.isFinite(n)?n:null;}
   for(const k of ['injured','severeInjured','fatalities'])if(input[k]!==undefined){const n=Number(J.latin(input[k]));input[k]=Number.isFinite(n)?n:-1;}
-  const sev={'فوتی':'fatal','منجر به فوت':'fatal','جرحی':'injury','خسارتی':'damage'};input.severity=sev[input.severity]||input.severity;
+  const normalizeFaValue=v=>String(v??'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک');const sev={'فوتی':'fatal','منجر به فوت':'fatal','جرحی':'injury','خسارتی':'damage'};input.severity=sev[normalizeFaValue(input.severity)]||input.severity;
   const col={'رخ به رخ':'headon','تصادف از عقب':'rear','از عقب':'rear','واژگونی':'rollover','جانبی':'side'};if(input.collisionType)input.collisionType=col[input.collisionType]||input.collisionType;
   const result=ingestRecord(input);
   const status=result.status==='created'?'created':result.status==='linked'?'linked':result.status==='duplicate'?'duplicate':'invalid';
