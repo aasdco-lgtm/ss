@@ -114,7 +114,7 @@
  function emsLinkOpen(id){
   if(!A.can('review'))return A.toast('برای اتصال مأموریت، مجوز بررسی لازم است','danger');
   const r=(A.getState().emsRecords||[]).find(x=>x.id===id);if(!r)return;
-  const incidents=A.getRows().slice().sort((a,b)=>String(b.happenedAt).localeCompare(String(a.happenedAt))).slice(0,100);
+  const incidents=A.getRows().slice().sort((a,b)=>String(b.happenedAt).localeCompare(String(a.happenedAt)));
   const list=incidents.map(i=>'<div class="source-card"><div class="source-head"><strong>'+e(i.id)+'</strong><span class="pill blue">'+e(i.policeCode||'بدون کد کروکی')+'</span></div><div class="source-meta">'+e(i.province)+' · '+e(i.road||'محور ثبت نشده')+' · '+A.fmtDateTime(i.happenedAt)+'</div><button class="button small-button" onclick="App.refEmsConfirmLink(\''+e(r.id)+'\',\''+e(i.id)+'\')">تأیید اتصال به این پرونده</button></div>').join('');
   A.openModal('<div class="modal-header"><h2>انتخاب پرونده برای مأموریت اورژانس</h2><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="callout">در فایل واردشده استان و کد کروکی برای مأموریت موجود نیست؛ بنابراین سامانه پرونده‌ای را خودکار پیشنهاد نمی‌کند. پرونده را با بررسی آدرس، زمان و اطلاعات مأموریت انتخاب کنید.</div><p>مأموریت: <strong>'+e(r.missionId)+'</strong> · '+e(r.centerName)+'</p>'+ (list||'<div class="empty">پرونده‌ای در محدوده دسترسی شما وجود ندارد.</div>'),true);
  }
