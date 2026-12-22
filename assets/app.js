@@ -202,7 +202,7 @@ function applyServiceDataset(payload){
   if(required.some(k=>!Number.isInteger(f[k])))return {message:'نگاشت شناسه مأموریت، نام مرکز، تاریخ و ساعت اطلاع‌رسانی الزامی است'};
   const value=(row,key)=>f[key]===undefined?'':String(row[f[key]]??'').trim();
   const clockMinutes=v=>{const m=J.latin(String(v||'').trim()).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(!m||+m[1]>23||+m[2]>59||+(m[3]||0)>59)return null;return +m[1]*60+ +m[2]+(+m[3]||0)/60;};
-  const validDate=v=>{const s=J.latin(String(v||'').trim());let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return +m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12&&+m[3]>0;m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return !!m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31;};
+  const validDate=v=>{const s=J.latin(String(v||'').trim());let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),y,mo,d;if(m){d=+m[1];mo=+m[2];y=+m[3];}else{m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m)return false;y=+m[1];mo=+m[2];d=+m[3];}if(y<1||mo<1||mo>12||d<1)return false;const max=new Date(Date.UTC(y,mo,0)).getUTCDate();return d<=max;};
   const batch={id:id('EMS'),date:new Date().toISOString(),channel:'ورود CSV اورژانس',total:rows.length,created:0,duplicate:0,invalid:0,results:[]};
   rows.forEach((row,index)=>{
    const missionId=value(row,'missionId'),centerName=value(row,'centerName'),notifiedDate=value(row,'notifiedDate'),notifiedTime=value(row,'notifiedTime');
