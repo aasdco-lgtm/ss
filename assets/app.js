@@ -231,10 +231,27 @@ function applyServiceDataset(payload){
  const value=(row,key)=>f[key]===undefined?'':String(row[f[key]]??'').trim();
  const batch={id:id('B'),date:new Date().toISOString(),channel:'داده‌های شرح خدمات / '+agencyNames[agency],total:rows.length,created:0,linked:0,duplicate:0,invalid:0,results:[]};
  rows.forEach((row,index)=>{
-  const input={agency,externalId:value(row,'externalId'),province:value(row,'province'),happenedAt:value(row,'happenedAt'),severity:value(row,'severity')};
+  const input={agency,externalId:value(row,'externalId'),province:value(row,'province'),happenedAt:'',severity:value(row,'severity')};
+  // For police CSVs, always prefer the authoritative ACCIDENTDATE column,
+  // even if an older saved mapping points at another date column.
+  const headerIndex=name=>payload.headers.findIndex(h=>String(h||'').trim().toUpperCase()===name);
+  const accidentDateIndex=headerIndex('ACCIDENTDATE');
+  const shamsiDateIndex=headerIndex('TARIKH_SHAMSI');
+  const mappedDate=value(row,'happenedAt');
+  let parsedHappenedAt='';
+  const dateCandidates=[];
+  if(accidentDateIndex>=0)dateCandidates.push(String(row[accidentDateIndex]??'').trim());
+  if(mappedDate)dateCandidates.push(mappedDate);
+  if(shamsiDateIndex>=0)dateCandidates.push(String(row[shamsiDateIndex]??'').trim());
+  for(const candidate of [...new Set(dateCandidates)].filter(Boolean)){
+   const parsed=Integrations.parseDateTime(candidate);
+   if(parsed){parsedHappenedAt=parsed;break;}
+  }
+  input.happenedAt=parsedHappenedAt;
   const keys=['policeCode','road','latitude','longitude','projectedX','projectedY','collisionType','injured','severeInjured','fatalities','weather','cause','details'];
   keys.forEach(k=>{const v=value(row,k);if(v!=='')input[k]=v;});
-  if(input.happenedAt){try{input.happenedAt=Integrations.parseDateTime(input.happenedAt);}catch(e){input.happenedAt='';}}
+  // Invalid or missing source dates stay empty and are rejected by validation;
+  // never substitute today's date for an accident occurrence timestamp.
   for(const k of ['latitude','longitude'])if(input[k]!==undefined){const n=Number(J.latin(input[k]).replace(/[,٬]/g,''));input[k]=Number.isFinite(n)?n:null;}
   for(const k of ['injured','severeInjured','fatalities'])if(input[k]!==undefined){const n=Number(J.latin(input[k]));input[k]=Number.isFinite(n)?n:-1;}
   const normalizeFaValue=v=>String(v??'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک');const sev={'فوتی':'fatal','منجر به فوت':'fatal','جرحی':'injury','خسارتی':'damage'};input.severity=sev[normalizeFaValue(input.severity)]||input.severity;
