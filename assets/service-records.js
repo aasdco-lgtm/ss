@@ -17,7 +17,7 @@
   let page = 0;
   let search = '';
   let mappingCategory = 'accident';
-  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی GPS (در صورت وجود)'],['longitude','طول جغرافیایی GPS (در صورت وجود)'],['projectedX','XPOSITION خام (مختصات تبدیل‌نشده)'],['projectedY','YPOSITION خام (مختصات تبدیل‌نشده)'],['severity','شدت حادثه'],['collisionType','نوع برخورد'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
+  const MAP_FIELDS = [['externalId','شناسه گزارش (الزامی)'],['policeCode','کد کروکی'],['province','استان (الزامی)'],['happenedAt','تاریخ و ساعت وقوع (الزامی)'],['road','محور/راه'],['latitude','عرض جغرافیایی GPS (در صورت وجود)'],['longitude','طول جغرافیایی GPS (در صورت وجود)'],['projectedX','XPOSITION خام (مختصات تبدیل‌نشده)'],['projectedY','YPOSITION خام (مختصات تبدیل‌نشده)'],['severity','شدت حادثه (در صورت وجود)'],['collisionType','نوع برخورد'],['injured','تعداد مجروحان'],['severeInjured','مجروحان شدید'],['fatalities','تعداد متوفیان'],['weather','وضعیت هوا'],['cause','علت'],['details','شرح']];
   const EMS_MAP_FIELDS = [['missionId','شناسه مأموریت (الزامی)'],['centerName','نام مرکز (الزامی)'],['emergencyAddress','آدرس فوریت'],['latitude','عرض جغرافیایی'],['longitude','طول جغرافیایی'],['notifiedDate','تاریخ اطلاع‌رسانی (الزامی)'],['notifiedTime','ساعت اطلاع‌رسانی (الزامی)'],['sceneArrivalTime','ساعت رسیدن به صحنه'],['transferCount','تعداد انتقال به بیمارستان'],['hospitalName','نام بیمارستان'],['hospitalArrivalTime','ساعت رسیدن به بیمارستان']];
 
   const $ = id => document.getElementById(id);
@@ -109,7 +109,8 @@
       longitude:['LONGITUDE','LON','LONG','طول جغرافیایی GPS'],
       projectedX:['XPOSITION','مختصات X','X'],
       projectedY:['YPOSITION','مختصات Y','Y'],
-      severity:['NOE_TASADOF','نوع تصادف','شدت حادثه','شدت'],
+      severity:['SEVERITY','شدت حادثه','شدت'],
+      collisionType:['NOE_TASADOF','نوع تصادف','نحوه تصادف','نوع برخورد'],
       injured:['INJURED','تعداد مجروح','مجروح'],
       fatalities:['FATALITIES','تعداد فوتی','متوفیان','فوتی'],
       weather:['WEATHER','وضعیت هوا'], cause:['CAUSE','علت حادثه','علت'],
@@ -324,8 +325,8 @@
       if(agency!=='ems')return alert('مجموعه اورژانس فقط باید به دستگاه اورژانس متصل شود.');
       if(['missionId','centerName','notifiedDate','notifiedTime'].some(k=>fields[k]===undefined))return alert('برای اورژانس، شناسه مأموریت، نام مرکز، تاریخ و ساعت اطلاع‌رسانی الزامی است.');
     } else {
-      const required=['externalId','province','happenedAt','severity'];
-      if(required.some(k=>fields[k]===undefined))return alert('چهار ستون شناسه گزارش، استان، تاریخ/ساعت وقوع و شدت حادثه باید مشخص شوند.');
+      const required=['externalId','province','happenedAt'];
+      if(required.some(k=>fields[k]===undefined))return alert('سه ستون شناسه گزارش، استان و تاریخ/ساعت وقوع باید مشخص شوند؛ شدت در صورت نبودن در فایل «نامشخص» ثبت می‌شود.');
     }
     if(d.category!=='emergency'&&agency==='police'&&fields.policeCode===undefined&&!confirm('در فایل کد کروکی مستقلی نگاشت نشده است. گزارش‌ها با شناسه منبع وارد می‌شوند، اما به پرونده دیگری خودکار متصل نمی‌شوند. ادامه می‌دهید؟'))return;
     if(!confirm(`نگاشت روی ${fa(d.records.length)} ردیف اجرا شود؟ اطلاعات خام حفظ می‌شود و رکوردهای تکراری دوباره ثبت نخواهند شد.`))return;
