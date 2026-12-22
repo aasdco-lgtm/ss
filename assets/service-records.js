@@ -75,8 +75,7 @@
       } else if (c === delimiter && !quoted) {
         row.push(cell); cell = '';
       } else if ((c === '\n' || c === '\r') && !quoted) {
-        if (c === '\r' && input[i + 1] === '
-') i++;
+        if (c === '\r' && input[i + 1] === '\n') i++;
         row.push(cell);
         if (row.some(v => v !== '')) rows.push(row);
         row = []; cell = '';
