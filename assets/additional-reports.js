@@ -80,9 +80,10 @@ function legalCSVRows(text){
  const input=String(text).replace(/^\uFEFF/,'');let rows=[],row=[],cell='',quoted=false,first='',inQuote=false,counts={',':0,';':0,'\t':0};for(let i=0;i<input.length;i++){const c=input[i];if(c==='"'){if(inQuote&&input[i+1]==='"')i++;else inQuote=!inQuote;}else if((c==='\n'||c==='\r')&&!inQuote)break;else if(!inQuote&&Object.prototype.hasOwnProperty.call(counts,c))counts[c]++;}const delimiter=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
  for(let i=0;i<input.length;i++){const c=input[i];if(c==='"'){if(quoted&&input[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===delimiter&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&input[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}else cell+=c;}
  if(quoted)throw Error('کوتیشن فایل CSV بسته نشده است');row.push(cell);if(row.some(v=>v!==''))rows.push(row);if(rows.length<2)throw Error('فایل CSV باید سربرگ و حداقل یک ردیف داشته باشد');
- const headers=rows.shift().map(x=>String(x||'').trim()),norm=x=>String(x||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).toLowerCase().replace(/[\s_\-ـ().:：\/]+/g,'');
+ const headers=rows.shift().map(x=>String(x||'').trim()),norm=x=>String(x||'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ۀة]/g,'ه').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).toLowerCase().replace(/[\s_\-ـ().:：\/\\،,؛;]+/g,'');
  const aliases={reportYear:['سال اعلام','سال','reportyear'],reportMonth:['ماه','ماه اعلام','reportmonth'],province:['استان معاینه','استان','province'],center:['مرکز پزشکی قانونی','مرکز','نام مرکز','center'],licenseNo:['شماره جواز','شماره جواز دفن','licenseno'],fullName:['نام و نام خانوادگی','نام و نام‌خانوادگی','نام متوفی','fullname'],nationalId:['کدملی','کد ملی','شماره ملی','nationalid'],gender:['جنس','جنسیت','gender'],age:['سن','age'],incidentDate:['تاریخ تصادف','تاریخ حادثه','incidentdate'],deathDate:['تاریخ فوت','تاریخ وفات','deathdate'],deathTime:['ساعت فوت','زمان فوت','deathtime'],referralNo:['شماره نامه ارجاعی','شماره نامه','شماره نامه معرفی','referralno'],policeCode:['شماره کروکی کام ۱۱۴','شماره کروکی','کد کروکی','شماره کروکی پلیس','policecode'],cause:['علت فوت','causeofdeath'],deathPlace:['محل فوت','محل وقوع فوت','deathplace']};
  const index={};for(const [key,names] of Object.entries(aliases)){const wanted=names.map(norm);index[key]=headers.findIndex(h=>wanted.includes(norm(h)));}
+ if(index.incidentDate<0||index.deathDate<0)throw Error('ستون تاریخ تصادف یا تاریخ فوت در سربرگ CSV شناسایی نشد. فایل را با گزینه CSV UTF-8 ذخیره کنید و نام ستون‌ها را تغییر ندهید.');
  return rows.map(values=>Object.fromEntries(Object.entries(index).filter(([,i])=>i>=0).map(([k,i])=>[k,String(values[i]??'').trim()])));
 }
 function legalDate(value){
@@ -106,7 +107,12 @@ async function legalImport(input){
  const file=input.files?.[0];if(!file)return;
  try{
   if(!file.name.toLowerCase().endsWith('.csv'))throw Error('فقط فایل CSV پشتیبانی می‌شود؛ فایل JSON لازم نیست.');
-  const txt=await file.text(),list=legalCSVRows(txt);
+  const buffer=await file.arrayBuffer(),bytes=new Uint8Array(buffer);let txt='';
+  if(bytes[0]===0xFF&&bytes[1]===0xFE)txt=new TextDecoder('utf-16le').decode(buffer);
+  else if(bytes[0]===0xFE&&bytes[1]===0xFF)txt=new TextDecoder('utf-16be').decode(buffer);
+  else{txt=new TextDecoder('utf-8').decode(buffer);if(txt.includes('�')){try{txt=new TextDecoder('windows-1256').decode(buffer);}catch(_){}}}
+  txt=txt.replace(/\u0000/g,'').replace(/^\uFEFF/,'');
+  const list=legalCSVRows(txt);
   if(!Array.isArray(list)||list.length>500)throw Error('فایل CSV باید حداکثر ۵۰۰ ردیف داده داشته باشد.');
   const existing=A.getState().medicoLegalRecords||[];let accepted=0,duplicate=0,rejected=0;const reasons={},pending=[];
   for(let i=0;i<list.length;i++){
