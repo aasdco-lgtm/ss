@@ -202,11 +202,12 @@ function applyServiceDataset(payload){
   if(required.some(k=>!Number.isInteger(f[k])))return {message:'نگاشت شناسه مأموریت، نام مرکز، تاریخ و ساعت اطلاع‌رسانی الزامی است'};
   const value=(row,key)=>f[key]===undefined?'':String(row[f[key]]??'').trim();
   const clockMinutes=v=>{const m=J.latin(String(v||'').trim()).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(!m||+m[1]>23||+m[2]>59||+(m[3]||0)>59)return null;return +m[1]*60+ +m[2]+(+m[3]||0)/60;};
+  const validDate=v=>{const s=J.latin(String(v||'').trim());let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return +m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12&&+m[3]>0;m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return !!m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31;};
   const batch={id:id('EMS'),date:new Date().toISOString(),channel:'ورود CSV اورژانس',total:rows.length,created:0,duplicate:0,invalid:0,results:[]};
   rows.forEach((row,index)=>{
    const missionId=value(row,'missionId'),centerName=value(row,'centerName'),notifiedDate=value(row,'notifiedDate'),notifiedTime=value(row,'notifiedTime');
    const key=missionId+'|'+centerName;
-   if(!missionId||!centerName||!notifiedDate||clockMinutes(notifiedTime)===null){batch.invalid++;batch.results.push({row:index+1,missionId,status:'invalid',message:'شناسه، مرکز یا زمان اطلاع‌رسانی نامعتبر است'});return;}
+   if(!missionId||!centerName||!validDate(notifiedDate)||clockMinutes(notifiedTime)===null){batch.invalid++;batch.results.push({row:index+1,missionId,status:'invalid',message:'شناسه، مرکز یا زمان اطلاع‌رسانی نامعتبر است'});return;}
    if(state.emsRecords.some(x=>x.key===key)){batch.duplicate++;batch.results.push({row:index+1,missionId,status:'duplicate',message:'این مأموریت برای همین مرکز قبلاً ثبت شده است'});return;}
    const sceneArrivalTime=value(row,'sceneArrivalTime'),hospitalArrivalTime=value(row,'hospitalArrivalTime');
    const notifiedMinutes=clockMinutes(notifiedTime),sceneMinutes=clockMinutes(sceneArrivalTime);
