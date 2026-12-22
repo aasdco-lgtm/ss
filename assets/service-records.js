@@ -107,7 +107,7 @@
         <p>ورود، نگهداری و مشاهده سه مجموعه داده با حفظ نام ستون‌ها و مقادیر اصلی</p></div>
       </div>
       <section class="card" style="padding:18px;margin-bottom:18px">
-        <h2>۱. انتخاب مجموعه و بارگذاری فایل اصلی</h2>
+        <h2>۱. انتخاب مجموعه و بارگذاری فایل اصلی</h2>\n        <div class="callout">توجه: این نسخه اطلاعات را فقط در حافظه مرورگر همین رایانه نگه می‌دارد و برای کار چندکاربره یا داده محرمانه مناسب نیست. فایل واقعی دارای نام یا کد ملی پزشکی قانونی را فعلاً بارگذاری نکنید.</div>
         <div class="field">
           <label for="sr-category">نوع رکورد</label>
           <select id="sr-category" onchange="HavadesServiceRecords.choose(this.value)">
@@ -144,7 +144,7 @@
   function clearPreview() { preview = null; const el = $('sr-preview'); if (el) el.innerHTML = ''; }
   async function previewFile() {
     const file = $('sr-file')?.files?.[0];
-    if (!file) return alert('ابتدا فایل CSV را انتخاب کنید.');
+    if (!file) return alert('ابتدا فایل CSV را انتخاب کنید.');\n    if (selected === 'fatality' && !confirm('فقط فایل کاملاً ساختگی یا ناشناس‌سازی‌شده را ادامه دهید. اطلاعات واقعی هویتی/پزشکی قانونی را در این نسخه بارگذاری نکنید. ادامه می‌دهید؟')) return;
     if (file.size > 30 * 1024 * 1024) return alert('حجم فایل بیش از ۳۰ مگابایت است.');
     try {
       const encoding = $('sr-encoding').value;
