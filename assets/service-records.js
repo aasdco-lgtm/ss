@@ -73,8 +73,10 @@
         else quoted = !quoted;
       } else if (c === delimiter && !quoted) {
         row.push(cell); cell = '';
-      } else if ((c === '\n' || c === '\r') && !quoted) {
-        if (c === '\r' && input[i + 1] === '\n') i++;
+      } else if ((c === '
+' || c === '\r') && !quoted) {
+        if (c === '\r' && input[i + 1] === '
+') i++;
         row.push(cell);
         if (row.some(v => v !== '')) rows.push(row);
         row = []; cell = '';
@@ -93,7 +95,8 @@
   }
 
   function detectDelimiter(text) {
-    const line = String(text).replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
+    const line = String(text).replace(/^\uFEFF/, '').split(/\r?
+/, 1)[0] || '';
     const candidates = [',', ';', '\t'];
     return candidates.sort((a,b) => line.split(b).length - line.split(a).length)[0];
   }
@@ -107,7 +110,8 @@
         <p>ورود، نگهداری و مشاهده سه مجموعه داده با حفظ نام ستون‌ها و مقادیر اصلی</p></div>
       </div>
       <section class="card" style="padding:18px;margin-bottom:18px">
-        <h2>۱. انتخاب مجموعه و بارگذاری فایل اصلی</h2>\n        <div class="callout">توجه: این نسخه اطلاعات را فقط در حافظه مرورگر همین رایانه نگه می‌دارد و برای کار چندکاربره یا داده محرمانه مناسب نیست. فایل واقعی دارای نام یا کد ملی پزشکی قانونی را فعلاً بارگذاری نکنید.</div>
+        <h2>۱. انتخاب مجموعه و بارگذاری فایل اصلی</h2>
+        <div class="callout">توجه: این نسخه اطلاعات را فقط در حافظه مرورگر همین رایانه نگه می‌دارد و برای کار چندکاربره یا داده محرمانه مناسب نیست. فایل واقعی دارای نام یا کد ملی پزشکی قانونی را فعلاً بارگذاری نکنید.</div>
         <div class="field">
           <label for="sr-category">نوع رکورد</label>
           <select id="sr-category" onchange="HavadesServiceRecords.choose(this.value)">
@@ -135,6 +139,11 @@
       <section class="card" style="padding:18px">
         <div class="card-title"><h2>۲. اطلاعات ذخیره‌شده</h2><button class="button ghost small-button" onclick="HavadesServiceRecords.refresh()">به‌روزرسانی</button></div>
         <div id="sr-stored" class="section-gap">در حال خواندن اطلاعات...</div>
+      </section>
+      <section class="card section-gap" style="padding:18px">
+        <div class="card-title"><h2>۳. نگاشت ستون‌ها و اعمال در سامانه</h2></div>
+        <p class="subtitle">ستون‌های فایل CSV را به فیلدهای سامانه وصل کنید؛ تنظیم نگاشت برای هر مجموعه جداگانه ذخیره می‌شود.</p>
+        <div id="sr-mapping" class="section-gap">در حال آماده‌سازی نگاشت...</div>
       </section>`;
     refresh();
     if (preview) showPreview();
@@ -144,7 +153,8 @@
   function clearPreview() { preview = null; const el = $('sr-preview'); if (el) el.innerHTML = ''; }
   async function previewFile() {
     const file = $('sr-file')?.files?.[0];
-    if (!file) return alert('ابتدا فایل CSV را انتخاب کنید.');\n    if (selected === 'fatality' && !confirm('فقط فایل کاملاً ساختگی یا ناشناس‌سازی‌شده را ادامه دهید. اطلاعات واقعی هویتی/پزشکی قانونی را در این نسخه بارگذاری نکنید. ادامه می‌دهید؟')) return;
+    if (!file) return alert('ابتدا فایل CSV را انتخاب کنید.');
+    if (selected === 'fatality' && !confirm('فقط فایل کاملاً ساختگی یا ناشناس‌سازی‌شده را ادامه دهید. اطلاعات واقعی هویتی/پزشکی قانونی را در این نسخه بارگذاری نکنید. ادامه می‌دهید؟')) return;
     if (file.size > 30 * 1024 * 1024) return alert('حجم فایل بیش از ۳۰ مگابایت است.');
     try {
       const encoding = $('sr-encoding').value;
@@ -192,7 +202,8 @@
           <small>${d ? `${fa(d.headers.length)} ستون · ${esc(d.filename)}` : 'هنوز فایلی وارد نشده'}</small>
           ${d ? `<div class="form-actions"><button class="button small-button" onclick="HavadesServiceRecords.view('${d.category}')">مشاهده رکوردها</button><button class="button ghost small-button" onclick="HavadesServiceRecords.exportCSV('${d.category}')">خروجی CSV</button><button class="button ghost small-button" onclick="HavadesServiceRecords.remove('${d.category}')">حذف مجموعه</button></div>` : ''}
         </div>`).join('')}</div>`;
-      await renderMapping();\n      if (window.__srCurrent) await view(window.__srCurrent);
+      await renderMapping();
+      if (window.__srCurrent) await view(window.__srCurrent);
     } catch (e) { el.textContent = 'خطا در خواندن حافظه مرورگر: ' + e.message; }
   }
   async function view(category) {
