@@ -121,6 +121,17 @@ function legalCSVRows(text){
 function injuryNorm(v){return String(v||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).toLowerCase().replace(/[\s_\-ـ().:：\/\\،,؛;]+/g,'');}
 function injuryDate(v){let s=String(v||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim(),m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);if(m){let d=+m[1],mo=+m[2],y=+m[3];if(y<1700)return legalDate(y+'/'+mo+'/'+d);let dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):'';}return legalDate(s);}
 function injuryTime(v){let m=String(v||'').trim().toUpperCase().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/);if(!m)return false;let h=+m[1],mi=+m[2],se=+(m[3]||0);return mi<60&&se<60&&h<=23&&(!m[4]||(h>=1&&h<=12));}
+
+function injuryCsvRows(text){
+ const input=String(text).replace(/^\uFEFF/,'');let counts={',':0,';':0,'\t':0},quoted=false;
+ for(let i=0;i<input.length;i++){const c=input[i];if(c==='"'){if(quoted&&input[i+1]==='"')i++;else quoted=!quoted;}else if((c==='\n'||c==='\r')&&!quoted)break;else if(!quoted&&Object.prototype.hasOwnProperty.call(counts,c))counts[c]++;}
+ const delimiter=Object.keys(counts).sort((x,y)=>counts[y]-counts[x])[0],rows=[];let row=[],cell='',inside=false;
+ for(let i=0;i<input.length;i++){const c=input[i];if(c==='"'){if(inside&&input[i+1]==='"'){cell+='"';i++;}else inside=!inside;}else if(c===delimiter&&!inside){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!inside){if(c==='\r'&&input[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}else cell+=c;}
+ if(inside)throw Error('کوتیشن فایل CSV بسته نشده است');row.push(cell);if(row.some(v=>v!==''))rows.push(row);if(rows.length<2)throw Error('فایل CSV باید سربرگ و حداقل یک ردیف داشته باشد');
+ const headers=rows.shift().map(x=>String(x||'').trim());if(headers.some(x=>!x))throw Error('نام یکی از ستون‌های فایل خالی است');
+ return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,String(values[i]??'').trim()])));
+}
+
 function injuryFind(headers,names){let wanted=names.map(injuryNorm);return headers.find(h=>wanted.includes(injuryNorm(h)))||'';}
 async function injuryImport(input,kind){
  if(!(A.can('entry')&&A.user()?.agency==='all'))return A.toast('مجوز ورود اطلاعات ندارید','danger');
@@ -128,8 +139,8 @@ async function injuryImport(input,kind){
  try{
   if(!/\.csv$/i.test(file.name))throw Error('هر شیت را فعلاً جداگانه از Excel با قالب CSV UTF-8 ذخیره کنید.');
   const buffer=await file.arrayBuffer(),bytes=new Uint8Array(buffer);let txt;
-  if(bytes[0]===255&&bytes[1]===254)txt=new TextDecoder('utf-16le').decode(buffer);else if(bytes[0]===254&&bytes[1]===255)txt=new TextDecoder('utf-16be').decode(buffer);else txt=new TextDecoder('utf-8').decode(buffer);
-  const rows=legalCSVRows(txt.replace(/^\uFEFF/,'')),headers=Object.keys(rows[0]||{}),s=A.getState();let created=0,duplicate=0,invalid=0;
+  if(bytes[0]===255&&bytes[1]===254)txt=new TextDecoder('utf-16le').decode(buffer);else if(bytes[0]===254&&bytes[1]===255)txt=new TextDecoder('utf-16be').decode(buffer);else{txt=new TextDecoder('utf-8').decode(buffer);if(txt.includes('�'))try{txt=new TextDecoder('windows-1256').decode(buffer);}catch(_){}}
+  const rows=injuryCsvRows(txt.replace(/^\uFEFF/,'')),headers=Object.keys(rows[0]||{}),s=A.getState();let created=0,duplicate=0,invalid=0;
   const get=(row,names)=>{let h=injuryFind(headers,names);return h?String(row[h]??'').trim():'';};
   if(kind==='ems'){
    if(['mission','center','date','time'].some((k)=>injuryFind(headers,({mission:['شناسه ماموریت','کد ماموریت'],center:['نام مرکز','مرکز'],date:['تاریخ اطلاع رسانی','تاریخ اطلاع‌رسانی'],time:['ساعت اطلاع رسانی','ساعت اطلاع‌رسانی']})[k])===''))throw Error('ستون‌های شناسه مأموریت، مرکز، تاریخ و ساعت اطلاع‌رسانی الزامی است.');
