@@ -73,8 +73,8 @@ function legalCandidates(r,rules=currentMatchRules()){
   const iso=legalDate(i.happenedAt),day=iso?Date.parse(iso+'T00:00:00Z'):NaN,gap=Number.isFinite(day)?Math.abs(day-targetDate)/86400000:null;
   const exactCode=!!code&&!!normLegalCode(i.policeCode)&&normLegalCode(i.policeCode)===code;
   const sameProvince=!!r.province&&!!i.province&&i.province===r.province;
-  const mapped=global.HavadesFieldMappingScore?.('legal',r,i)||{score:0,reasons:[]};return {...i,_dayGap:gap,_exactCode:exactCode,_sameProvince:sameProvince,_score:(exactCode?cfg.codeWeight:0)+(gap===null?0:Math.max(0,cfg.dateWeight-gap*(cfg.dateWeight/Math.max(1,cfg.windowDays))))+(sameProvince?cfg.provinceWeight:0)+mapped.score,_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز',sameProvince?'استان معاینه/حادثه یکسان (قرینه کمکی)':r.province&&i.province?'استان متفاوت؛ احتمال انتقال بین‌استانی وجود دارد':'استان در یکی از منابع ثبت نشده',...mapped.reasons]};
- }).filter(i=>(i._dayGap!==null&&i._dayGap<=cfg.windowDays)||(i._dayGap===null&&i._exactCode)).sort((a,b)=>b._score-a._score||(a._dayGap??999)-(b._dayGap??999));
+  const mapped=global.HavadesFieldMappingScore?.('legal',r,i)||{score:0,reasons:[]};return {...i,_mappedScore:mapped.score,_dayGap:gap,_exactCode:exactCode,_sameProvince:sameProvince,_score:(exactCode?cfg.codeWeight:0)+(gap===null?0:Math.max(0,cfg.dateWeight-gap*(cfg.dateWeight/Math.max(1,cfg.windowDays))))+(sameProvince?cfg.provinceWeight:0)+mapped.score,_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز',sameProvince?'استان معاینه/حادثه یکسان (قرینه کمکی)':r.province&&i.province?'استان متفاوت؛ احتمال انتقال بین‌استانی وجود دارد':'استان در یکی از منابع ثبت نشده',...mapped.reasons]};
+ }).filter(i=>(i._dayGap!==null&&i._dayGap<=cfg.windowDays)||(i._dayGap===null&&i._exactCode)||i._mappedScore>0).sort((a,b)=>b._score-a._score||(a._dayGap??999)-(b._dayGap??999));
 }
 function legalManualCandidates(r){
  const q=normLegalCode(legalManualQueries[r.id]||'');if(!q)return [];
@@ -191,8 +191,8 @@ function treatmentCandidates(r,rules=currentMatchRules()){
  return (A.getState().emsRecords||[]).map(x=>{
   const day=injuryDate(x.notifiedDate),clock=injurySeconds(x.hospitalArrivalTime),notice=injurySeconds(x.notifiedTime);let arrival=day&&clock!==null?Date.parse(day+'T00:00:00Z')+clock*1000:null;if(arrival!==null&&notice!==null&&clock<notice)arrival+=86400000;
   const gap=target!==null&&arrival!==null?(target-arrival)/3600000:null,sim=similarity(r.hospital,x.hospitalName),hospitalScore=sim*cfg.hospitalWeight,timeScore=gap===null?0:Math.max(0,cfg.timeWeight-Math.abs(gap-2)*(cfg.timeWeight/24)),score=hospitalScore+timeScore;
-  const mapped=global.HavadesFieldMappingScore?.('treatEms',r,x)||{score:0,reasons:[]};return {...x,_gap:gap,_hospitalSimilarity:sim,_score:score+mapped.score,_reasons:['شباهت نام مرکز درمانی '+Math.round(sim*100)+'٪',gap===null?'زمان پذیرش یا رسیدن قابل مقایسه نیست':'فاصله زمانی پذیرش تا رسیدن '+gap.toFixed(1)+' ساعت',...mapped.reasons]};
- }).filter(x=>x._gap!==null&&x._gap>=cfg.minHours&&x._gap<=cfg.maxHours&&x._score>=cfg.minScore).sort((a,b)=>b._score-a._score);
+  const mapped=global.HavadesFieldMappingScore?.('treatEms',r,x)||{score:0,reasons:[]};return {...x,_mappedScore:mapped.score,_gap:gap,_hospitalSimilarity:sim,_score:score+mapped.score,_reasons:['شباهت نام مرکز درمانی '+Math.round(sim*100)+'٪',gap===null?'زمان پذیرش یا رسیدن قابل مقایسه نیست':'فاصله زمانی پذیرش تا رسیدن '+gap.toFixed(1)+' ساعت',...mapped.reasons]};
+ }).filter(x=>((x._gap!==null&&x._gap>=cfg.minHours&&x._gap<=cfg.maxHours)||x._mappedScore>0)&&x._score>=cfg.minScore).sort((a,b)=>b._score-a._score);
 }
 function treatmentIncidentCandidates(r,rules=currentMatchRules()){
  if(A.user()?.agency!=='all')return [];
@@ -205,8 +205,8 @@ function treatmentIncidentCandidates(r,rules=currentMatchRules()){
   const incidentDay=Date.parse(day+'T00:00:00Z'),gap=incidentTime!==null&&target!==null?(target-(incidentDay+incidentTime*1000))/3600000:null,dayGap=(targetDay-incidentDay)/86400000;
   const comparableGap=gap===null?dayGap*24:gap,abs=Math.abs(comparableGap),score=Math.max(0,(incidentTime===null?cfg.noTimeBase:cfg.withTimeBase)-abs*cfg.timeWeight);
   const reasons=[incidentTime===null?'تاریخ پذیرش با تاریخ حادثه مقایسه شد؛ ساعت حادثه موجود نیست':'فاصله زمانی پذیرش تا حادثه: '+(gap>=0?gap.toFixed(1)+' ساعت بعد':Math.abs(gap).toFixed(1)+' ساعت قبل')];
-  const mapped=global.HavadesFieldMappingScore?.('treatIncident',r,i)||{score:0,reasons:[]};return {...i,_gapHours:gap,_dayGap:dayGap,_score:score+mapped.score,_reasons:[...reasons,...mapped.reasons]};
- }).filter(x=>x&&x._dayGap*24>=cfg.minHours&&x._dayGap*24<=cfg.maxHours).sort((a,b)=>b._score-a._score||Math.abs(a._dayGap)-Math.abs(b._dayGap));
+  const mapped=global.HavadesFieldMappingScore?.('treatIncident',r,i)||{score:0,reasons:[]};return {...i,_mappedScore:mapped.score,_gapHours:gap,_dayGap:dayGap,_score:score+mapped.score,_reasons:[...reasons,...mapped.reasons]};
+ }).filter(x=>x&&((x._dayGap*24>=cfg.minHours&&x._dayGap*24<=cfg.maxHours)||x._mappedScore>0)).sort((a,b)=>b._score-a._score||Math.abs(a._dayGap)-Math.abs(b._dayGap));
 }
 function treatmentIncidentManualCandidates(r){
  const q=normLegalCode(treatmentIncidentManualQueries[r.id]||'');if(!q)return [];
