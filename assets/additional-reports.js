@@ -117,6 +117,35 @@ function legalCSVRows(text){
  if(index.incidentDate<0||index.deathDate<0)throw Error('ستون تاریخ تصادف یا تاریخ فوت در سربرگ CSV شناسایی نشد. فایل را با گزینه CSV UTF-8 ذخیره کنید و نام ستون‌ها را تغییر ندهید.');
  return rows.map(values=>Object.fromEntries(Object.entries(index).filter(([,i])=>i>=0).map(([k,i])=>[k,String(values[i]??'').trim()])));
 }
+
+function injuryNorm(v){return String(v||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).toLowerCase().replace(/[\s_\-ـ().:：\/\\،,؛;]+/g,'');}
+function injuryDate(v){let s=String(v||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim(),m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);if(m){let d=+m[1],mo=+m[2],y=+m[3];if(y<1700)return legalDate(y+'/'+mo+'/'+d);let dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):'';}return legalDate(s);}
+function injuryTime(v){let m=String(v||'').trim().toUpperCase().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/);if(!m)return false;let h=+m[1],mi=+m[2],se=+(m[3]||0);return mi<60&&se<60&&h<=23&&(!m[4]||(h>=1&&h<=12));}
+function injuryFind(headers,names){let wanted=names.map(injuryNorm);return headers.find(h=>wanted.includes(injuryNorm(h)))||'';}
+async function injuryImport(input,kind){
+ if(!(A.can('entry')&&A.user()?.agency==='all'))return A.toast('مجوز ورود اطلاعات ندارید','danger');
+ const file=input.files?.[0];if(!file)return;
+ try{
+  if(!/\.csv$/i.test(file.name))throw Error('هر شیت را فعلاً جداگانه از Excel با قالب CSV UTF-8 ذخیره کنید.');
+  const buffer=await file.arrayBuffer(),bytes=new Uint8Array(buffer);let txt;
+  if(bytes[0]===255&&bytes[1]===254)txt=new TextDecoder('utf-16le').decode(buffer);else if(bytes[0]===254&&bytes[1]===255)txt=new TextDecoder('utf-16be').decode(buffer);else txt=new TextDecoder('utf-8').decode(buffer);
+  const rows=legalCSVRows(txt.replace(/^\uFEFF/,'')),headers=Object.keys(rows[0]||{}),s=A.getState();let created=0,duplicate=0,invalid=0;
+  const get=(row,names)=>{let h=injuryFind(headers,names);return h?String(row[h]??'').trim():'';};
+  if(kind==='ems'){
+   if(!['شناسه ماموریت','نام مرکز','تاریخ اطلاع رسانی','ساعت اطلاع رسانی'].every(x=>headers.some(h=>injuryNorm(h)===injuryNorm(x))))throw Error('ستون‌های شناسه مأموریت، مرکز، تاریخ و ساعت اطلاع‌رسانی الزامی است.');
+   if(!Array.isArray(s.emsRecords))s.emsRecords=[];
+   rows.forEach((row,i)=>{let mission=get(row,['شناسه ماموریت','کد ماموریت']),center=get(row,['نام مرکز','مرکز']),date=get(row,['تاریخ اطلاع رسانی','تاریخ اطلاع‌رسانی']),time=get(row,['ساعت اطلاع رسانی','ساعت اطلاع‌رسانی']);if(!mission||!center||!injuryDate(date)||!injuryTime(time)){invalid++;return;}let key=mission+'|'+center;if(s.emsRecords.some(x=>x.key===key)){duplicate++;return;}let lat=get(row,['lat','latitude']),lon=get(row,['long','lon','longitude']),tr=get(row,['تعداد انتقال به بیمارستان','تعداد انتقال']);s.emsRecords.push({id:'EMS-SHEET-'+Date.now().toString(36)+'-'+i,key,missionId:mission,centerName:center,emergencyAddress:get(row,['آدرس فوریت']),latitude:lat===''?null:Number(lat),longitude:lon===''?null:Number(lon),notifiedDate:date,notifiedTime:time,sceneArrivalTime:get(row,['ساعت رسیدن به فوریت']),transferCount:tr===''?null:Number(tr),hospitalName:get(row,['بیمارستان']),hospitalArrivalTime:get(row,['زمان رسیدن به درمانی','زمان رسیدن به بیمارستان']),source:'CSV',createdAt:new Date().toISOString(),linkStatus:'pending',incidentId:''});created++;});
+  }else{
+   if(!['بیمارستان','تاریخ پذیرش','تایم پذیرش'].every(x=>headers.some(h=>injuryNorm(h)===injuryNorm(x))))throw Error('ستون‌های بیمارستان، تاریخ پذیرش و تایم پذیرش الزامی است.');
+   if(!Array.isArray(s.treatmentRecords))s.treatmentRecords=[];
+   rows.forEach((row,i)=>{let hospital=get(row,['بیمارستان']),date=get(row,['تاریخ پذیرش']),time=get(row,['تایم پذیرش','ساعت پذیرش']),iso=legalDate(date),discharge=get(row,['تاریخ ترخیص']);if(!hospital||!iso||!injuryTime(time)||(discharge&&!legalDate(discharge))){invalid++;return;}let key=[hospital,iso,time,discharge,get(row,['تایم ترخیص','ساعت ترخیص']),get(row,['جنسیت']),get(row,['تعدادپرونده','تعداد پرونده'])].map(injuryNorm).join('|');if(s.treatmentRecords.some(x=>x.importKey===key)){duplicate++;return;}s.treatmentRecords.push({id:'TRT-SHEET-'+Date.now().toString(36)+'-'+i,importKey:key,hospital,ownership:get(row,['مالکیت']),gender:get(row,['جنسیت']),nationality:get(row,['تابعیت']),admissionDate:iso,admissionDateRaw:date,admissionTime:time,dischargeDate:discharge?legalDate(discharge):'',dischargeDateRaw:discharge,dischargeTime:get(row,['تایم ترخیص','ساعت ترخیص']),dischargeType:get(row,['نوع ترخیص']),fileCount:get(row,['تعدادپرونده','تعداد پرونده']),stayDuration:get(row,['مدت اقامت']),emsRecordId:'',linkStatus:'pending',createdAt:new Date().toISOString()});created++;});
+  }
+  s.imports.unshift({id:'INJURY-'+Date.now().toString(36),date:new Date().toISOString(),channel:kind==='ems'?'ورود شیت EMS':'ورود شیت درمان',total:rows.length,created,duplicate,invalid,results:[]});s.imports=s.imports.slice(0,70);A.audit(kind==='ems'?'ورود شیت EMS':'ورود شیت درمان',file.name+' / '+created+' ثبت / '+duplicate+' تکراری / '+invalid+' نامعتبر');if(!A.saveState())throw Error('ذخیره‌سازی ناموفق بود.');A.render();A.toast(created+' ثبت، '+duplicate+' تکراری، '+invalid+' نامعتبر.','success');
+ }catch(err){A.toast(err.message||'خواندن فایل ناموفق بود','danger');}finally{input.value='';}
+}
+function importEmsSheet(input){return injuryImport(input,'ems');}
+function importTreatmentSheet(input){return injuryImport(input,'treatment');}
+
 function legalDate(value){
  let s=String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
  let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(!m)return '';
@@ -179,6 +208,6 @@ if(which==='monthly'){csv([['دستگاه','سال شمسی','ماه','گزار�
 }
 function seedLegal(st){if(!Array.isArray(st.medicoLegalRecords))st.medicoLegalRecords=[];let cases=st.reports.filter(r=>r.agency==='hospital'&&r.personOutcome==='deceased').slice(0,5);cases.forEach((r,i)=>st.medicoLegalRecords.push({id:`ML-DEMO-${i+1}`,recordId:`ML-1405-DEMO-${100+i}`,personCode:`نمونه-${i+1}`,province:r.province,center:'پزشکی قانونی '+r.province,incidentDate:dt(r.happenedAt),deathDate:dt(r.happenedAt),policeCode:i===2?'':r.policeCode,age:Number(r.personAge)||0,gender:r.personGender||'unknown',cause:'ثبت آزمایشی',deathPlace:i%2?'بیمارستان':'در محل حادثه',isDemo:true}));}
 function render(view){if(view==='agency-dashboard')return renderAgency();if(view==='medicolegal')return renderLegal();if(view==='weather')return renderWeather();if(view==='source-pie')return renderPieConditional();if(view==='yearage')return renderAge();if(view==='density')return renderDensity();if(view==='agency-monthly')return renderMonthlyExtended();}
-function init(api){A=api;installIncidentLegalBridge();document.addEventListener('change',event=>{if(event.target?.id==='extra-from')set('from',event.target.value);if(event.target?.id==='extra-to')set('to',event.target.value);});return {render,views,seedLegal,actions:{extraSet:set,extraReset:reset,extraShowMessages:showMessages,extraLegalOpen:legalOpen,extraLegalSave:legalSave,extraLegalImport:legalImport,extraLegalPage:pageLegal,extraLegalSearch:searchLegal,extraOpenLinked:openLinked,extraLegalLinkOpen:legalLinkOpen,extraLegalManualSearch:legalManualSearch,extraLegalDetailOpen:openLegalDetail,extraLegalConfirmLink:legalConfirmLink,extraLegalUnlink:legalUnlink,extraExport:exportCurrent},debug:{ui:V,raw,incs,reports,authorizedLegal,legalStatus}};}
+function init(api){A=api;installIncidentLegalBridge();document.addEventListener('change',event=>{if(event.target?.id==='extra-from')set('from',event.target.value);if(event.target?.id==='extra-to')set('to',event.target.value);});return {render,views,seedLegal,actions:{extraSet:set,extraReset:reset,extraShowMessages:showMessages,extraLegalOpen:legalOpen,extraLegalSave:legalSave,extraLegalImport:legalImport,extraLegalPage:pageLegal,extraLegalSearch:searchLegal,extraOpenLinked:openLinked,extraLegalLinkOpen:legalLinkOpen,extraLegalManualSearch:legalManualSearch,extraLegalDetailOpen:openLegalDetail,extraLegalConfirmLink:legalConfirmLink,extraLegalUnlink:legalUnlink,extraImportEmsSheet:importEmsSheet,extraImportTreatmentSheet:importTreatmentSheet,extraExport:exportCurrent},debug:{ui:V,raw,incs,reports,authorizedLegal,legalStatus}};}
 global.HavadesAdditionalReports={init,views,getRowsAll:()=>A?.getRowsAll?.()||[]};
 })(window);
