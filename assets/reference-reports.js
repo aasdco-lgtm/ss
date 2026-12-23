@@ -214,6 +214,7 @@
    '</tbody></table></div><div class="ref-pagination"><span>'+n(msgs.length?((U.msgPage-1)*U.msgPageSize+1):0)+' تا '+n(Math.min(msgs.length,U.msgPage*U.msgPageSize))+' از '+n(msgs.length)+'</span><button type="button" class="button ghost small-button" onclick="App.refPage('+(U.msgPage-1)+')" '+(U.msgPage===1?'disabled':'')+'>صفحه قبل</button><strong>'+n(U.msgPage)+' / '+n(maxPage)+'</strong><button type="button" class="button ghost small-button" onclick="App.refPage('+(U.msgPage+1)+')" '+(U.msgPage===maxPage?'disabled':'')+'>صفحه بعد</button><div class="field"><label>تعداد سطر</label><select onchange="App.refPageSize(this.value)">'+options([['10','۱۰'],['20','۲۰'],['50','۵۰']],String(U.msgPageSize))+'</select></div></div></section><p class="help section-gap">تعداد سه منبع جداگانه نمایش داده می‌شود و با هم جمع نمی‌شوند. مأموریت اورژانس و اعلام پزشکی قانونی، پرونده حادثه جدید ایجاد نمی‌کنند.</p>';
   document.getElementById('content').innerHTML=content;
  }
+ function messageBucket(bucket){U.msgBucket=['all','found','unfound'].includes(bucket)?bucket:'all';U.msgPage=1;renderMessages();}
  function messageSearch(q){const old=document.getElementById('ref-message-search'),pos=old?.selectionStart??String(q||'').length;U.msgSearch=q;U.msgPage=1;renderMessages();const next=document.getElementById('ref-message-search');if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch(_){}}}
  function page(p){U.msgPage=p;renderMessages();}
  function pageSize(v){U.msgPageSize=Number(v)||10;U.msgPage=1;renderMessages();}
