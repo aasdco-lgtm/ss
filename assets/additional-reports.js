@@ -184,16 +184,13 @@ function treatmentIncidentCandidates(r){
  if(A.user()?.agency!=='all')return [];
  const admission=legalDate(r.admissionDate),admissionTime=injurySeconds(r.admissionTime);if(!admission)return [];
  const target=Date.parse(admission+'T00:00:00Z')+(admissionTime===null?0:admissionTime*1000);
- const normGender=v=>{const x=injuryNorm(v);return /^(مرد|مذکر|male|m)$/.test(x)?'male':/^(زن|مونث|female|f)$/.test(x)?'female':'';};
  return (A.getRowsAll()||[]).map(i=>{
   const rawDate=String(i.happenedAt||'').trim(),dateToken=rawDate.match(/\d{4}[/-]\d{1,2}[/-]\d{1,2}/)?.[0]||rawDate.slice(0,10),day=legalDate(dateToken);if(!day)return null;
   const timeMatch=rawDate.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/),incidentTime=timeMatch?Number(timeMatch[1])*3600+Number(timeMatch[2])*60+Number(timeMatch[3]||0):null;
   const stamp=Date.parse(day+'T00:00:00Z')+(incidentTime===null?0:incidentTime*1000),gap=(target-stamp)/3600000,abs=Math.abs(gap);
-  const genders=(i.raws||[]).map(x=>normGender(x.personGender||x.gender)).filter(Boolean),wanted=normGender(r.gender),genderMatch=!!wanted&&genders.includes(wanted);
-  const score=Math.max(0,(incidentTime===null?48:70)-Math.min(72,abs)*(incidentTime===null?0.25:0.45))+(genderMatch?5:0);
+  const score=Math.max(0,(incidentTime===null?48:70)-Math.min(72,abs)*(incidentTime===null?0.25:0.45));
   const reasons=['فاصله زمانی پذیرش تا حادثه: '+(gap>=0?gap.toFixed(1)+' ساعت بعد':Math.abs(gap).toFixed(1)+' ساعت قبل')];
   if(incidentTime===null)reasons.push('ساعت حادثه در پرونده ثبت نشده');
-  if(wanted)reasons.push(genderMatch?'جنسیت با یکی از رکوردهای پرونده همخوان است':'جنسیت تأییدکننده پیدا نشد');
   return {...i,_gapHours:gap,_score:score,_reasons:reasons};
  }).filter(x=>x&&x._gapHours>=-6&&x._gapHours<=72).sort((a,b)=>b._score-a._score||Math.abs(a._gapHours)-Math.abs(b._gapHours)).slice(0,10);
 }
