@@ -15,7 +15,13 @@
   let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
   if(m){const y=+m[1],mo=+m[2],d=+m[3];if(y>=1700){const t=Date.UTC(y,mo-1,d);const z=new Date(t);return z.getUTCFullYear()===y&&z.getUTCMonth()===mo-1&&z.getUTCDate()===d?t:NaN;}if(y>=1200&&y<1700&&mo>=1&&mo<=12&&d>=1&&d<=31){const iso=J().fromJalali(y,mo,d);return iso?Date.parse(iso+'T00:00:00Z'):NaN;}return NaN;}
   m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
-  if(m){const d=+m[1],mo=+m[2],y=+m[3];if(y<1700||mo<1||mo>12||d<1||d>31)return NaN;const t=Date.UTC(y,mo-1,d),z=new Date(t);return z.getUTCFullYear()===y&&z.getUTCMonth()===mo-1&&z.getUTCDate()===d?t:NaN;}
+  if(m){
+   const d=+m[1],mo=+m[2],y=+m[3];
+   if(mo<1||mo>12||d<1||d>31)return NaN;
+   if(y>=1200&&y<1700){const iso=J().fromJalali(y,mo,d);return iso&&/^\d{4}-\d{2}-\d{2}$/.test(iso)?Date.parse(iso+'T00:00:00Z'):NaN;}
+   if(y<1700)return NaN;
+   const t=Date.UTC(y,mo-1,d),z=new Date(t);return z.getUTCFullYear()===y&&z.getUTCMonth()===mo-1&&z.getUTCDate()===d?t:NaN;
+  }
   return NaN;
  }
  function validLinkGps(lat,lon){return lat!==null&&lat!==undefined&&lat!==''&&lon!==null&&lon!==undefined&&lon!==''&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;}
