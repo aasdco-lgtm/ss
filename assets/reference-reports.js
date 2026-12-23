@@ -145,19 +145,26 @@
   const r=(A.getState().emsRecords||[]).find(x=>x.id===id);if(!r)return;
   renderEmsLinkReview(r,String(query||'').trim());
  }
+ function parseLinkClock(value){
+  const s=String(value||'').trim().toUpperCase(),m=s.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?$/);if(!m)return null;
+  let h=Number(m[1]),minute=Number(m[2]),second=Number(m[3]||0);if(h>23||minute>59||second>59)return null;
+  if(m[4]){if(h<1||h>12)return null;h=(h%12)+(m[4]==='PM'?12:0);}return h*3600+minute*60+second;
+ }
  function emsCandidateRows(r){
-  const emsDay=parseLinkDay(r.notifiedDate),hasGps=validLinkGps(r.latitude,r.longitude);
+  const emsDay=parseLinkDay(r.notifiedDate),emsClock=parseLinkClock(r.notifiedTime),hasGps=validLinkGps(r.latitude,r.longitude);
   const haversine=(a,b)=>{const rad=x=>x*Math.PI/180,dLat=rad(b.latitude-a.latitude),dLon=rad(b.longitude-a.longitude),x=Math.sin(dLat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
   const sourceAddress=r.emergencyAddress||'';
   const ranked=allAccessibleIncidents().map(i=>{
    const incidentDay=parseLinkDay(i.happenedAt),dayGap=Number.isFinite(emsDay)&&Number.isFinite(incidentDay)?Math.abs(emsDay-incidentDay)/86400000:null;
+   const incidentClock=parseLinkClock(String(i.happenedAt||'').match(/(?:T|\\s)(\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:AM|PM)?)/i)?.[1]),timeGapHours=dayGap!==null&&emsClock!==null&&incidentClock!==null?Math.abs((emsDay+emsClock*1000-incidentDay-incidentClock*1000)/3600000):null;
    const hasIncidentGps=validLinkGps(i.latitude,i.longitude),km=hasGps&&hasIncidentGps?haversine({latitude:Number(r.latitude),longitude:Number(r.longitude)},{latitude:Number(i.latitude),longitude:Number(i.longitude)}):null;
    const roadMatch=tokenSimilarity(sourceAddress,i.road||'');
    let score=0,reasons=[];
-   if(dayGap!==null){score+=Math.max(0,60-dayGap*25);reasons.push('اختلاف تاریخ '+dayGap.toFixed(1)+' روز');}
-   if(km!==null){score+=Math.max(0,25-km*0.5);reasons.push('فاصله GPS حدود '+km.toFixed(1)+' کیلومتر');}
-   if(roadMatch){score+=roadMatch*15;reasons.push('شباهت نام محل/محور '+Math.round(roadMatch*100)+'٪');}
-   return {...i,_score:score,_reasons:reasons,_dayGap:dayGap,_km:km,_roadMatch:roadMatch};
+   if(dayGap!==null){score+=Math.max(0,50-dayGap*20);reasons.push('اختلاف تاریخ '+dayGap.toFixed(1)+' روز');}
+   if(timeGapHours!==null){score+=Math.max(0,25-timeGapHours*1.25);reasons.push('اختلاف ساعت اطلاع تا زمان حادثه حدود '+timeGapHours.toFixed(1)+' ساعت');}
+   if(km!==null){score+=Math.max(0,15-km*0.3);reasons.push('فاصله GPS حدود '+km.toFixed(1)+' کیلومتر');}
+   if(roadMatch){score+=roadMatch*10;reasons.push('شباهت نام محل/محور '+Math.round(roadMatch*100)+'٪');}
+   return {...i,_score:score,_reasons:reasons,_dayGap:dayGap,_timeGapHours:timeGapHours,_km:km,_roadMatch:roadMatch};
   }).filter(i=>i._dayGap!==null&&i._dayGap<=2).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,30);
   return ranked;
  }
@@ -168,7 +175,7 @@
   const detail=i=>'<div class="source-meta">'+e(i.province||'استان نامشخص')+' · '+e(i.road||'محور ثبت نشده')+' · '+A.fmtDateTime(i.happenedAt)+'</div><div class="small">کد کروکی: '+e(i.policeCode||'ثبت نشده')+' · نوع حادثه: '+e(i.collisionType||'نامشخص')+' · شدت: '+e(i.severity||'نامشخص')+' · فوتی: '+n(i.fatalities)+' · مجروح: '+n(i.injured)+'</div>';
   const card=i=>'<div class="source-card"><div class="source-head"><strong>'+e(i.id)+'</strong><span class="pill blue">'+e(i._score!==undefined?'امتیاز '+Math.round(i._score):'جستجوی دستی')+'</span></div>'+detail(i)+(i._reasons?'<p class="small">'+e(i._reasons.join(' · '))+'</p>':'<p class="small">نتیجه جستجوی دستی؛ خارج از پیشنهادهای خودکار یا بازه زمانی آن‌ها.</p>')+'<button class="button small-button" onclick="App.refEmsConfirmLink(\''+e(r.id)+'\',\''+e(i.id)+'\')">انتخاب و تأیید توسط کارشناس</button></div>';
   const list=ranked.map(card).join(''),manualList=manual.map(card).join('');
-  A.openModal('<div class="modal-header"><h2>موتور پیشنهاد اتصال مأموریت اورژانس</h2><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="source-card"><strong>مشخصات کامل پیام مبدأ</strong><div class="detail-grid">'+sourceFields.map(([k,v])=>'<div class="detail"><div class="k">'+e(k)+'</div><div class="v">'+e(v??'—')+'</div></div>').join('')+'</div></div><div class="callout">تاریخ مبدأ با تشخیص قالب میلادی/شمسی و تبدیل به روز استاندارد مقایسه می‌شود. پیشنهاد خودکار فقط برای اختلاف حداکثر دو روز است. امتیاز از تاریخ، فاصله GPS و شباهت محل/محور ساخته می‌شود. نبود استان در فایل مبدأ به معنی نیاز به کنترل دستی است. هیچ اتصالی خودکار ثبت نمی‌شود.</div><h3>پیشنهادهای رتبه‌بندی‌شده ('+n(ranked.length)+')</h3>'+(list||'<div class="empty">در بازه دو روزه پرونده‌ای پیدا نشد. از جستجوی دستی استفاده کنید.</div>')+'<div class="section-gap"><h3>جستجوی دستی در پرونده‌های قابل دسترس</h3><div class="field"><label>شناسه پرونده، کد کروکی، استان یا محور</label><input id="ems-manual-q" type="search" value="'+e(manualQuery)+'" placeholder="عبارت جستجو را وارد کنید"><button class="button ghost small-button section-gap" onclick="App.refEmsManualSearch(\''+e(r.id)+'\',document.getElementById(\'ems-manual-q\').value)">جستجو</button></div>'+(manualQuery?(manualList||'<p class="empty">نتیجه‌ای برای جستجوی دستی پیدا نشد.</p>'):'')+'</div>',true);
+  A.openModal('<div class="modal-header"><h2>موتور پیشنهاد اتصال مأموریت اورژانس</h2><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="source-card"><strong>مشخصات کامل پیام مبدأ</strong><div class="detail-grid">'+sourceFields.map(([k,v])=>'<div class="detail"><div class="k">'+e(k)+'</div><div class="v">'+e(v??'—')+'</div></div>').join('')+'</div></div><div class="callout">تاریخ مبدأ با تشخیص قالب میلادی/شمسی و تبدیل به روز استاندارد مقایسه می‌شود. پیشنهاد خودکار فقط برای اختلاف حداکثر دو روز است. امتیاز از تاریخ، ساعت اطلاع در مقایسه با زمان حادثه، فاصله GPS معتبر و شباهت نشانی/محور ساخته می‌شود. نبود استان در فایل مبدأ به معنی نیاز به کنترل دستی است. هیچ اتصالی خودکار ثبت نمی‌شود.</div><h3>پیشنهادهای رتبه‌بندی‌شده ('+n(ranked.length)+')</h3>'+(list||'<div class="empty">در بازه دو روزه پرونده‌ای پیدا نشد. از جستجوی دستی استفاده کنید.</div>')+'<div class="section-gap"><h3>جستجوی دستی در پرونده‌های قابل دسترس</h3><div class="field"><label>شناسه پرونده، کد کروکی، استان یا محور</label><input id="ems-manual-q" type="search" value="'+e(manualQuery)+'" placeholder="عبارت جستجو را وارد کنید"><button class="button ghost small-button section-gap" onclick="App.refEmsManualSearch(\''+e(r.id)+'\',document.getElementById(\'ems-manual-q\').value)">جستجو</button></div>'+(manualQuery?(manualList||'<p class="empty">نتیجه‌ای برای جستجوی دستی پیدا نشد.</p>'):'')+'</div>',true);
  }
  function emsConfirmLink(recordId,incidentId){
   if(!A.can('review'))return A.toast('مجوز تأیید اتصال ندارید','danger');
