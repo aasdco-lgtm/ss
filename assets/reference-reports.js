@@ -328,5 +328,6 @@
  function init(api){A=api;global.HavadesMatchRules=readCurrentRules;document.addEventListener('change',ev=>{let map={'ref-from':'from','ref-to':'to','msg-from':'msgFrom','msg-to':'msgTo'};let target=map[ev.target?.id];if(target)set(target,ev.target.value);});
   return {render,renderMessages,tabs,incidentTabs,actions:{refSet:set,refMulti:setMulti,refSelectGroup:selectGroup,refReset:reset,refPreparePrint:preparePrint,refExport:reportExport,refMessageSearch:messageSearch,refMessageBucket:messageBucket,refPage:page,refPageSize:pageSize,refReviewUnlinked:reviewUnlinked,refCleanupPreview:cleanupPreview,refCleanupBackup:cleanupBackup,refCleanupExecute:cleanupExecute,refMatchRulesOpen:openMatchRules,refMatchPreview:matchPreview,refMatchSave:saveMatchRules,refMatchSearch:matchAuditSearch,refConnectionSearch:connectionManagerSearch,refConnectionManagerOpen:connectionManagerOpen,refMatchAuditOpen:openMatchAudit,refOpenRequest:openRequest,refSaveRequest:saveRequest,refShowRequests:showRequests,refResolveRequest:resolveRequest,openEmsDetail,refEmsLinkOpen:emsLinkOpen,refEmsManualSearch:emsManualSearch,refEmsConfirmLink:emsConfirmLink,refEmsUnlink:emsUnlink},debug:{countAgencies,refRows,filteredRaw,messageData,printData,reportRows,ui:U}};
  }
+ global.HavadesFieldMappingScore=fieldMappingScore;
  global.HavadesReferenceReports={init};
 })(window);
