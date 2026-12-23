@@ -172,8 +172,8 @@
    if(timeGapHours!==null){score+=Math.max(0,rules.ems.timeWeight-timeGapHours*(rules.ems.timeWeight/20));reasons.push('اختلاف ساعت اطلاع تا زمان حادثه حدود '+timeGapHours.toFixed(1)+' ساعت');}
    if(km!==null){score+=Math.max(0,rules.ems.gpsWeight-km*(rules.ems.gpsWeight/50));reasons.push('فاصله GPS حدود '+km.toFixed(1)+' کیلومتر');}
    if(roadMatch){score+=roadMatch*rules.ems.roadWeight;reasons.push('شباهت نام محل/محور '+Math.round(roadMatch*100)+'٪');}
-   return {...i,_score:score,_reasons:reasons,_dayGap:dayGap,_timeGapHours:timeGapHours,_km:km,_roadMatch:roadMatch};
-  }).filter(i=>(i._dayGap!==null&&i._dayGap<=rules.ems.windowDays)||(i._dayGap===null&&i._score>0)).sort((a,b)=>b._score-a._score||(a._dayGap??999)-(b._dayGap??999));
+   return {...i,_score:score,_mappedScore:mapped.score,_reasons:reasons,_dayGap:dayGap,_timeGapHours:timeGapHours,_km:km,_roadMatch:roadMatch};
+  }).filter(i=>(i._dayGap!==null&&i._dayGap<=rules.ems.windowDays)||(i._dayGap===null&&i._score>0)||i._mappedScore>0).sort((a,b)=>b._score-a._score||(a._dayGap??999)-(b._dayGap??999));
   return ranked;
  }
  function renderEmsLinkReview(r,manualQuery){
