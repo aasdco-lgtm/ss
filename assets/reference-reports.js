@@ -106,7 +106,8 @@
  }
 
  function messageHasCandidate(r){
-  if(r._kind==='report'||r.linkStatus==='confirmed')return false;
+  if(r._kind==='report')return false;
+  if(r.linkStatus==='confirmed'&&!(r._kind==='treatment'&&!r.incidentId))return false;
   if(r._kind==='ems')return emsCandidateRows(r).length>0;
   if(r._kind==='legal')return (global.HavadesAdditionalReports?.legalCandidates?.(r)||[]).length>0;
   if(r._kind==='treatment')return (global.HavadesAdditionalReports?.treatmentCandidates?.(r)||[]).length>0||(global.HavadesAdditionalReports?.treatmentIncidentCandidates?.(r)||[]).length>0;
@@ -210,7 +211,7 @@
   A.openModal('<div class="modal-header"><h2>نتیجه بررسی هوشمند ارتباط‌ها</h2><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="callout">سیستم برای هر رکورد مستقل، پرونده‌های محتمل را بر اساس تاریخ، شناسه‌ها و شواهد موجود پیدا و مرتب کرده است. این پیشنهادها قطعی نیستند؛ هیچ اتصالی بدون تأیید کارشناس ثبت نمی‌شود. گزارش‌های پلیس که از قبل داخل پرونده یکتا هستند در این فهرست تکرار نمی‌شوند.</div><div class="grid-3"><div class="card"><strong>'+n(total)+'</strong><div class="small">رکورد مستقلِ متصل‌نشده</div></div><div class="card"><strong>'+n(hasSuggestions)+'</strong><div class="small">دارای پیشنهاد سیستم</div></div><div class="card"><strong>'+n(total-hasSuggestions)+'</strong><div class="small">بدون پیشنهاد خودکار</div></div></div><h3 class="section-gap">مأموریت‌های اورژانس ('+n(ems.length)+')</h3>'+(emsRows.join('')||'<p class="empty">موردی برای بررسی در محدوده دسترسی شما نیست.</p>')+'<h3 class="section-gap">اعلام‌های پزشکی قانونی ('+n(legal.length)+')</h3>'+(legalRows.join('')||'<p class="empty">موردی برای بررسی در محدوده دسترسی شما نیست.</p>')+'<h3 class="section-gap">سوابق درمان ('+n(treatment.length)+')</h3>'+(treatmentRows.join('')||'<p class="empty">موردی برای بررسی در محدوده دسترسی شما نیست.</p>')+'<p class="help">برای سوابق درمان، مسیر اتصال مستقیم به پرونده حادثه مستقل از وجود EMS است. نام بیمارستان یا شهر بیمارستان به‌عنوان محل تصادف استفاده نمی‌شود.</p>',true);
  }
  function renderMessages(){
-  const filteredMessages=messageData(),reviewableMessages=filteredMessages.filter(r=>r._kind!=='report'&&r.linkStatus!=='confirmed'),foundMessages=reviewableMessages.filter(messageHasCandidate),unfoundMessages=reviewableMessages.filter(r=>!messageHasCandidate(r));
+  const filteredMessages=messageData(),reviewableMessages=filteredMessages.filter(r=>r._kind!=='report'&&(r.linkStatus!=='confirmed'||(r._kind==='treatment'&&!r.incidentId&&!(A.getState().emsRecords||[]).some(x=>x.id===r.emsRecordId&&x.linkStatus==='confirmed'&&x.incidentId)))),foundMessages=reviewableMessages.filter(messageHasCandidate),unfoundMessages=reviewableMessages.filter(r=>!messageHasCandidate(r));
   let msgs=U.msgBucket==='found'?foundMessages:U.msgBucket==='unfound'?unfoundMessages:filteredMessages,maxPage=Math.max(1,Math.ceil(msgs.length/U.msgPageSize));U.msgPage=Math.max(1,Math.min(maxPage,U.msgPage));let slice=msgs.slice((U.msgPage-1)*U.msgPageSize,U.msgPage*U.msgPageSize);
   const reportCount=msgs.filter(x=>x._kind==='report').length,emsCount=msgs.filter(x=>x._kind==='ems').length,legalCount=msgs.filter(x=>x._kind==='legal').length,treatmentCount=msgs.filter(x=>x._kind==='treatment').length;
   let content=A.header('پیام‌های دریافتی دستگاه‌ها','فهرست یکپارچه گزارش‌های خام، مأموریت‌های اورژانس، سوابق درمان و اعلام‌های پزشکی قانونی؛ اتصال فقط با تأیید کارشناس',A.can('entry')?'<button class="button" onclick="App.go(\'entry\')">＋ ثبت پیام جدید</button>':'')+incidentTabs('messages')+
