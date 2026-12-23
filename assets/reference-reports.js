@@ -137,7 +137,7 @@
  }
  function unlinkedSourceRecords(){
   const state=A.getState(),user=A.user(),inProvince=r=>!user?.province||user.province==='all'||r.province===user.province;
-  const incidents=A.getRowsAll(),incidentIds=new Set(incidents.map(i=>i.id));
+  const incidents=A.getRows(),incidentIds=new Set(incidents.map(i=>i.id));
   const ems=A.can('review')?(state.emsRecords||[]).filter(r=>inProvince(r)&&!(r.linkStatus==='confirmed'&&incidentIds.has(r.incidentId))):[];
   const legalAllowed=(A.can('review')||(A.can('entry')&&user?.agency==='all'))&&(A.can('medicolegal')||user?.agency==='all');
   const legal=legalAllowed?(state.medicoLegalRecords||[]).filter(r=>inProvince(r)&&!(r.linkStatus==='confirmed'&&incidentIds.has(r.incidentId))):[];
