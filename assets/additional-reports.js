@@ -68,15 +68,16 @@ function normLegalCode(value){return String(value||'').normalize('NFKC').replace
 function legalCandidates(r){
  const targetISO=legalDate(r.incidentDate),targetDate=targetISO?Date.parse(targetISO+'T00:00:00Z'):NaN;if(!Number.isFinite(targetDate))return [];
  const code=normLegalCode(r.policeCode);
- return A.getRowsAll().filter(i=>provinces().includes(i.province)&&i.province===r.province).map(i=>{
+ return A.getRowsAll().filter(i=>provinces().includes(i.province)).map(i=>{
   const iso=legalDate(i.happenedAt),day=iso?Date.parse(iso+'T00:00:00Z'):NaN,gap=Number.isFinite(day)?Math.abs(day-targetDate)/86400000:null;
   const exactCode=!!code&&!!normLegalCode(i.policeCode)&&normLegalCode(i.policeCode)===code;
-  return {...i,_dayGap:gap,_exactCode:exactCode,_score:(exactCode?100:0)+(gap===null?0:Math.max(0,40-gap*20)),_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز']};
+  const sameProvince=!!r.province&&!!i.province&&i.province===r.province;
+  return {...i,_dayGap:gap,_exactCode:exactCode,_sameProvince:sameProvince,_score:(exactCode?100:0)+(gap===null?0:Math.max(0,40-gap*20))+(sameProvince?8:0),_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز',sameProvince?'استان معاینه/حادثه یکسان (قرینه کمکی)':r.province&&i.province?'استان متفاوت؛ احتمال انتقال بین‌استانی وجود دارد':'استان در یکی از منابع ثبت نشده']};
  }).filter(i=>i._dayGap!==null&&i._dayGap<=2).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,30);
 }
 function legalManualCandidates(r){
  const q=normLegalCode(legalManualQueries[r.id]||'');if(!q)return [];
- return A.getRowsAll().filter(i=>provinces().includes(i.province)&&(!r.province||i.province===r.province)&&[i.id,i.policeCode,i.province,i.road,i.happenedAt].some(v=>normLegalCode(v).includes(q))).slice(0,30).map(i=>({...i,_manual:true}));
+ return A.getRowsAll().filter(i=>provinces().includes(i.province)&&[i.id,i.policeCode,i.province,i.road,i.happenedAt].some(v=>normLegalCode(v).includes(q))).slice(0,30).map(i=>({...i,_manual:true,_provinceDiff:!!r.province&&!!i.province&&i.province!==r.province}));
 }
 function legalManualSearch(recordId,query){
  const r=(A.getState().medicoLegalRecords||[]).find(x=>x.id===recordId);if(!r)return;
