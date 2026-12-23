@@ -29,30 +29,21 @@
  function normalizeDigits(v){return String(v).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));}
  function parseDateTime(v){
   if(v==null||v==='')return '';
-  const s=normalizeDigits(v).trim();
-  const re=/^(?:(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})|(\d{1,2})[-\/](\d{1,2})[-\/](\d{4}))(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(AM|PM)?)?$/i;
-  const m=s.match(re);
-  if(m){
-   let y,mo,d;
-   if(m[1]){y=+m[1];mo=+m[2];d=+m[3];}
-   else{mo=+m[4];d=+m[5];y=+m[6];}
-   let hh=+(m[7]||0),mm=+(m[8]||0),ss=+(m[9]||0),ampm=(m[10]||'').toUpperCase();
-   if(mm>59||ss>59)return '';
-   if(ampm){if(hh<1||hh>12)return '';hh=(hh%12)+(ampm==='PM'?12:0);}else if(hh>23)return '';
-   if(y>=1200&&y<=1600){
-    if(!global.Jalali)return '';
-    const iso=global.Jalali.fromJalali(y,mo,d);
-    if(!iso||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(iso))return '';
-    return iso+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
-   }
-   const dt=new Date(Date.UTC(y,mo-1,d));
-   if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return '';
-   return String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  const s=normalizeDigits(v).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim().replace(/[.](?=\d{1,2}[/-])/g,'/');
+  const re=/^(?:(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}))(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(AM|PM)?)?$/i,m=s.match(re);
+  if(!m){
+   if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(s)&&!Number.isNaN(Date.parse(s)))return s;
+   return '';
   }
-  // Accept only strict ISO values here; Date.parse() guesses many ambiguous
-  // date formats and can silently reinterpret Jalali source text.
-  if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(s)&&!Number.isNaN(Date.parse(s)))return s;
-  return '';
+  let y,mo,d;if(m[1]){y=+m[1];mo=+m[2];d=+m[3];}else{d=+m[4];mo=+m[5];y=+m[6];}
+  let hh=+(m[7]||0),mm=+(m[8]||0),ss=+(m[9]||0),ampm=(m[10]||'').toUpperCase();
+  if(mo<1||mo>12||d<1||d>31||mm>59||ss>59)return '';
+  if(ampm){if(hh<1||hh>12)return '';hh=(hh%12)+(ampm==='PM'?12:0);}else if(hh>23)return '';
+  let iso='';
+  if(y>=1200&&y<=1600){if(!global.Jalali?.fromJalali)return '';iso=global.Jalali.fromJalali(y,mo,d)||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return '';const back=global.Jalali.toJalali?.(iso);if(back&&(Number(back.y)!==y||Number(back.m)!==mo||Number(back.d)!==d))return '';}
+  else if(y>=1700){const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return '';iso=String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+  else return '';
+  return iso+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
  }
  function transformValue(raw,m){if(raw===null||raw===undefined||raw==='')raw=m.defaultValue??'';if(raw===''||raw===null||raw===undefined)return '';
   let v=raw, key=String(v).trim();if(m.valueMap&&Object.hasOwn(m.valueMap,key))v=m.valueMap[key];else if(m.transform==='enum'&&enums[m.target]&&Object.hasOwn(enums[m.target],key))v=enums[m.target][key];
