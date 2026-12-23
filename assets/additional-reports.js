@@ -65,15 +65,16 @@ wrapper('نقشه تراکم نسبی حوادث','توزیع نقاط بر اس
  let mapEl=document.getElementById('extra-density-map');A.mapDirect(mapEl,points,geoRows);}
 function authorizedLegal(){return (A.getState().medicoLegalRecords||[]).filter(r=>provinces().includes(r.province)).filter(r=>V.province==='all'||r.province===V.province).filter(r=>V.legalStatus==='all'||legalStatus(r)===V.legalStatus).filter(r=>{let q=V.legalSearch.trim().toLowerCase();return !q||[r.recordId,r.licenseNo,r.referralNo,r.policeCode,r.personCode,r.center,r.province].some(v=>String(v||'').toLowerCase().includes(q));});}
 function normLegalCode(value){return String(value||'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,'').replace(/\s/g,'').toUpperCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));}
-function legalCandidates(r){
+function legalCandidates(r,rules=currentMatchRules()){
  const targetISO=legalDate(r.incidentDate),targetDate=targetISO?Date.parse(targetISO+'T00:00:00Z'):NaN;if(!Number.isFinite(targetDate))return [];
+  const cfg={windowDays:2,codeWeight:100,dateWeight:40,provinceWeight:8,...(rules.legal||{})};
  const code=normLegalCode(r.policeCode);
  return A.getRowsAll().filter(i=>provinces().includes(i.province)).map(i=>{
   const iso=legalDate(i.happenedAt),day=iso?Date.parse(iso+'T00:00:00Z'):NaN,gap=Number.isFinite(day)?Math.abs(day-targetDate)/86400000:null;
   const exactCode=!!code&&!!normLegalCode(i.policeCode)&&normLegalCode(i.policeCode)===code;
   const sameProvince=!!r.province&&!!i.province&&i.province===r.province;
-  return {...i,_dayGap:gap,_exactCode:exactCode,_sameProvince:sameProvince,_score:(exactCode?100:0)+(gap===null?0:Math.max(0,40-gap*20))+(sameProvince?8:0),_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز',sameProvince?'استان معاینه/حادثه یکسان (قرینه کمکی)':r.province&&i.province?'استان متفاوت؛ احتمال انتقال بین‌استانی وجود دارد':'استان در یکی از منابع ثبت نشده']};
- }).filter(i=>i._dayGap!==null&&i._dayGap<=2).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,30);
+  return {...i,_dayGap:gap,_exactCode:exactCode,_sameProvince:sameProvince,_score:(exactCode?cfg.codeWeight:0)+(gap===null?0:Math.max(0,cfg.dateWeight-gap*(cfg.dateWeight/Math.max(1,cfg.windowDays))))+(sameProvince?cfg.provinceWeight:0),_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز',sameProvince?'استان معاینه/حادثه یکسان (قرینه کمکی)':r.province&&i.province?'استان متفاوت؛ احتمال انتقال بین‌استانی وجود دارد':'استان در یکی از منابع ثبت نشده']};
+ }).filter(i=>i._dayGap!==null&&i._dayGap<=cfg.windowDays).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,100);
 }
 function legalManualCandidates(r){
  const q=normLegalCode(legalManualQueries[r.id]||'');if(!q)return [];
@@ -180,20 +181,32 @@ function importTreatmentSheet(input){return injuryImport(input,'treatment');}
 function injurySeconds(v){let m=String(v||'').trim().toUpperCase().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/);if(!m)return null;let h=+m[1],mi=+m[2],s=+(m[3]||0);if(m[4])h=(h%12)+(m[4]==='PM'?12:0);return h*3600+mi*60+s;}
 
 function injurySeconds(v){let m=String(v||'').trim().toUpperCase().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/);if(!m)return null;let h=+m[1],mi=+m[2],s=+(m[3]||0);if(m[4])h=(h%12)+(m[4]==='PM'?12:0);return h*3600+mi*60+s;}
-function treatmentCandidates(r){if(A.user()?.agency!=='all')return [];const iso=legalDate(r.admissionDate),secs=injurySeconds(r.admissionTime),target=iso&&secs!==null?Date.parse(iso+'T00:00:00Z')+secs*1000:null;return (A.getState().emsRecords||[]).map(x=>{const day=injuryDate(x.notifiedDate),clock=injurySeconds(x.hospitalArrivalTime),notice=injurySeconds(x.notifiedTime);let arrival=day&&clock!==null?Date.parse(day+'T00:00:00Z')+clock*1000:null;if(arrival!==null&&notice!==null&&clock<notice)arrival+=86400000;const gap=target!==null&&arrival!==null?(target-arrival)/3600000:null,same=injuryNorm(r.hospital).replace(/بیمارستان/g,'')===injuryNorm(x.hospitalName).replace(/بیمارستان/g,'');return {...x,_gap:gap,_score:(same?65:0)+(gap===null?0:Math.max(0,30-Math.abs(gap-2)*1.5))};}).filter(x=>x._gap!==null&&x._gap>=-3&&x._gap<=36&&x._score>=65).sort((a,b)=>b._score-a._score).slice(0,10);}
-function treatmentIncidentCandidates(r){
+function currentMatchRules(){const r=global.HavadesMatchRules?.()||{};return r;}
+function treatmentCandidates(r,rules=currentMatchRules()){
  if(A.user()?.agency!=='all')return [];
+ const cfg={minHours:-3,maxHours:36,hospitalWeight:65,timeWeight:30,minScore:40,...(rules.treatEms||{})};
+ const iso=legalDate(r.admissionDate),secs=injurySeconds(r.admissionTime),target=iso&&secs!==null?Date.parse(iso+'T00:00:00Z')+secs*1000:null;
+ const norm=x=>injuryNorm(x).replace(/بیمارستان/g,'').replace(/مرکزدرمانی/g,'').trim();
+ const similarity=(a,b)=>{const x=new Set(norm(a).split(/[^\p{L}\p{N}]+/u).filter(t=>t.length>1)),y=new Set(norm(b).split(/[^\p{L}\p{N}]+/u).filter(t=>t.length>1));if(!x.size||!y.size)return 0;let hit=0;x.forEach(t=>{if(y.has(t))hit++;});return hit/Math.max(x.size,y.size);};
+ return (A.getState().emsRecords||[]).map(x=>{
+  const day=injuryDate(x.notifiedDate),clock=injurySeconds(x.hospitalArrivalTime),notice=injurySeconds(x.notifiedTime);let arrival=day&&clock!==null?Date.parse(day+'T00:00:00Z')+clock*1000:null;if(arrival!==null&&notice!==null&&clock<notice)arrival+=86400000;
+  const gap=target!==null&&arrival!==null?(target-arrival)/3600000:null,sim=similarity(r.hospital,x.hospitalName),hospitalScore=sim*cfg.hospitalWeight,timeScore=gap===null?0:Math.max(0,cfg.timeWeight-Math.abs(gap-2)*(cfg.timeWeight/24)),score=hospitalScore+timeScore;
+  return {...x,_gap:gap,_hospitalSimilarity:sim,_score:score,_reasons:['شباهت نام مرکز درمانی '+Math.round(sim*100)+'٪',gap===null?'زمان پذیرش یا رسیدن قابل مقایسه نیست':'فاصله زمانی پذیرش تا رسیدن '+gap.toFixed(1)+' ساعت']};
+ }).filter(x=>x._gap!==null&&x._gap>=cfg.minHours&&x._gap<=cfg.maxHours&&x._score>=cfg.minScore).sort((a,b)=>b._score-a._score).slice(0,30);
+}
+function treatmentIncidentCandidates(r,rules=currentMatchRules()){
+ if(A.user()?.agency!=='all')return [];
+ const cfg={minHours:-6,maxHours:72,withTimeBase:70,noTimeBase:48,timeWeight:0.45,...(rules.treatIncident||{})};
  const admission=legalDate(r.admissionDate),admissionTime=injurySeconds(r.admissionTime);if(!admission)return [];
- const target=Date.parse(admission+'T00:00:00Z')+(admissionTime===null?0:admissionTime*1000);
+ const targetDay=Date.parse(admission+'T00:00:00Z'),target=admissionTime===null?null:targetDay+admissionTime*1000;
  return (A.getRowsAll()||[]).map(i=>{
   const rawDate=String(i.happenedAt||'').trim(),dateToken=rawDate.match(/\d{4}[/-]\d{1,2}[/-]\d{1,2}/)?.[0]||rawDate.slice(0,10),day=legalDate(dateToken);if(!day)return null;
   const timeMatch=rawDate.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/),incidentTime=timeMatch?Number(timeMatch[1])*3600+Number(timeMatch[2])*60+Number(timeMatch[3]||0):null;
-  const stamp=Date.parse(day+'T00:00:00Z')+(incidentTime===null?0:incidentTime*1000),gap=(target-stamp)/3600000,abs=Math.abs(gap);
-  const score=Math.max(0,(incidentTime===null?48:70)-Math.min(72,abs)*(incidentTime===null?0.25:0.45));
-  const reasons=['فاصله زمانی پذیرش تا حادثه: '+(gap>=0?gap.toFixed(1)+' ساعت بعد':Math.abs(gap).toFixed(1)+' ساعت قبل')];
-  if(incidentTime===null)reasons.push('ساعت حادثه در پرونده ثبت نشده');
-  return {...i,_gapHours:gap,_score:score,_reasons:reasons};
- }).filter(x=>x&&x._gapHours>=-6&&x._gapHours<=72).sort((a,b)=>b._score-a._score||Math.abs(a._gapHours)-Math.abs(b._gapHours)).slice(0,10);
+  const incidentDay=Date.parse(day+'T00:00:00Z'),gap=incidentTime!==null&&target!==null?(target-(incidentDay+incidentTime*1000))/3600000:null,dayGap=(targetDay-incidentDay)/86400000;
+  const comparableGap=gap===null?dayGap*24:gap,abs=Math.abs(comparableGap),score=Math.max(0,(incidentTime===null?cfg.noTimeBase:cfg.withTimeBase)-abs*cfg.timeWeight);
+  const reasons=[incidentTime===null?'تاریخ پذیرش با تاریخ حادثه مقایسه شد؛ ساعت حادثه موجود نیست':'فاصله زمانی پذیرش تا حادثه: '+(gap>=0?gap.toFixed(1)+' ساعت بعد':Math.abs(gap).toFixed(1)+' ساعت قبل')];
+  return {...i,_gapHours:gap,_dayGap:dayGap,_score:score,_reasons:reasons};
+ }).filter(x=>x&&x._dayGap*24>=cfg.minHours&&x._dayGap*24<=cfg.maxHours).sort((a,b)=>b._score-a._score||Math.abs(a._dayGap)-Math.abs(b._dayGap)).slice(0,30);
 }
 function treatmentIncidentManualCandidates(r){
  const q=normLegalCode(treatmentIncidentManualQueries[r.id]||'');if(!q)return [];
@@ -239,11 +252,15 @@ function treatmentUnlink(id){
  A.audit('لغو ارتباط سابقه درمان',r.id);if(!A.saveState()){Object.assign(r,old);return;}A.render();
 }
 function legalDate(value){
- let s=String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
- let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(!m)return '';
- let y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return '';
+ let s=String(value||'').normalize('NFKC').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
+ s=s.replace(/[.]/g,'/').split(/[ T]/)[0];
+ let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/),y,mo,d;
+ if(m){y=+m[1];mo=+m[2];d=+m[3];}
+ else {m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(!m)return '';d=+m[1];mo=+m[2];y=+m[3];}
+ if(mo<1||mo>12||d<1||d>31)return '';
  if(y>=1700){const date=new Date(Date.UTC(y,mo-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===mo-1&&date.getUTCDate()===d?String(y)+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'):'';}
- if(y<1200)return '';
+ if(y<1200||y>1600)return '';
+ if(global.Jalali?.fromJalali){const iso=global.Jalali.fromJalali(y,mo,d);if(!iso||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(iso))return '';const back=global.Jalali.toJalali?.(iso);if(back&&(+back.y!==y||+back.m!==mo||+back.d!==d))return '';return iso;}
  let jy=y+1595,days=-355668+365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+d+(mo<7?(mo-1)*31:(mo-7)*30+186);
  let gy=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++;}
  gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365;}
