@@ -167,12 +167,12 @@
    const hasIncidentGps=validLinkGps(i.latitude,i.longitude),km=hasGps&&hasIncidentGps?haversine({latitude:Number(r.latitude),longitude:Number(r.longitude)},{latitude:Number(i.latitude),longitude:Number(i.longitude)}):null;
    const roadMatch=tokenSimilarity(sourceAddress,i.road||'');
    let score=0,reasons=[];
-   if(dayGap!==null){score+=Math.max(0,rules.ems.dateWeight-dayGap*(rules.ems.dateWeight/Math.max(1,rules.ems.windowDays)));reasons.push('اختلاف تاریخ '+dayGap.toFixed(1)+' روز');}
+   if(dayGap!==null){score+=Math.max(0,rules.ems.dateWeight-dayGap*(rules.ems.dateWeight/Math.max(1,rules.ems.windowDays)));reasons.push('اختلاف تاریخ '+dayGap.toFixed(1)+' روز');}else reasons.push('تاریخ یکی از دو منبع قابل تفسیر نیست؛ فقط قرائن مکانی/نشانی بررسی شدند');
    if(timeGapHours!==null){score+=Math.max(0,rules.ems.timeWeight-timeGapHours*(rules.ems.timeWeight/20));reasons.push('اختلاف ساعت اطلاع تا زمان حادثه حدود '+timeGapHours.toFixed(1)+' ساعت');}
    if(km!==null){score+=Math.max(0,rules.ems.gpsWeight-km*(rules.ems.gpsWeight/50));reasons.push('فاصله GPS حدود '+km.toFixed(1)+' کیلومتر');}
    if(roadMatch){score+=roadMatch*rules.ems.roadWeight;reasons.push('شباهت نام محل/محور '+Math.round(roadMatch*100)+'٪');}
    return {...i,_score:score,_reasons:reasons,_dayGap:dayGap,_timeGapHours:timeGapHours,_km:km,_roadMatch:roadMatch};
-  }).filter(i=>i._dayGap!==null&&i._dayGap<=rules.ems.windowDays).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,30);
+  }).filter(i=>(i._dayGap!==null&&i._dayGap<=rules.ems.windowDays)||(i._dayGap===null&&i._score>0)).sort((a,b)=>b._score-a._score||(a._dayGap??999)-(b._dayGap??999)).slice(0,100);
   return ranked;
  }
  function renderEmsLinkReview(r,manualQuery){
