@@ -66,7 +66,7 @@ wrapper('نقشه تراکم نسبی حوادث','توزیع نقاط بر اس
 function authorizedLegal(){return (A.getState().medicoLegalRecords||[]).filter(r=>provinces().includes(r.province)).filter(r=>V.province==='all'||r.province===V.province).filter(r=>V.legalStatus==='all'||legalStatus(r)===V.legalStatus).filter(r=>{let q=V.legalSearch.trim().toLowerCase();return !q||[r.recordId,r.licenseNo,r.referralNo,r.policeCode,r.personCode,r.center,r.province].some(v=>String(v||'').toLowerCase().includes(q));});}
 function normLegalCode(value){return String(value||'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,'').replace(/\s/g,'').toUpperCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));}
 function legalCandidates(r,rules=currentMatchRules()){
- const targetISO=legalDate(r.incidentDate),targetDate=targetISO?Date.parse(targetISO+'T00:00:00Z'):NaN;if(!Number.isFinite(targetDate))return [];
+ const targetISO=legalDate(r.incidentDate),targetDate=targetISO?Date.parse(targetISO+'T00:00:00Z'):NaN;
   const cfg={windowDays:2,codeWeight:100,dateWeight:40,provinceWeight:8,...(rules.legal||{})};
  const code=normLegalCode(r.policeCode);
  return A.getRowsAll().filter(i=>provinces().includes(i.province)).map(i=>{
@@ -74,7 +74,7 @@ function legalCandidates(r,rules=currentMatchRules()){
   const exactCode=!!code&&!!normLegalCode(i.policeCode)&&normLegalCode(i.policeCode)===code;
   const sameProvince=!!r.province&&!!i.province&&i.province===r.province;
   return {...i,_dayGap:gap,_exactCode:exactCode,_sameProvince:sameProvince,_score:(exactCode?cfg.codeWeight:0)+(gap===null?0:Math.max(0,cfg.dateWeight-gap*(cfg.dateWeight/Math.max(1,cfg.windowDays))))+(sameProvince?cfg.provinceWeight:0),_reasons:[exactCode?'کد کروکی یکسان':code?'کد کروکی متفاوت؛ تطبیق زمانی نیازمند بررسی دقیق':'کد کروکی در مبدأ ثبت نشده',gap===null?'تاریخ قابل مقایسه نیست':'اختلاف تاریخ '+gap.toFixed(1)+' روز',sameProvince?'استان معاینه/حادثه یکسان (قرینه کمکی)':r.province&&i.province?'استان متفاوت؛ احتمال انتقال بین‌استانی وجود دارد':'استان در یکی از منابع ثبت نشده']};
- }).filter(i=>i._dayGap!==null&&i._dayGap<=cfg.windowDays).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,100);
+ }).filter(i=>(i._dayGap!==null&&i._dayGap<=cfg.windowDays)||(i._dayGap===null&&i._exactCode)).sort((a,b)=>b._score-a._score||(a._dayGap??999)-(b._dayGap??999)).slice(0,100);
 }
 function legalManualCandidates(r){
  const q=normLegalCode(legalManualQueries[r.id]||'');if(!q)return [];
