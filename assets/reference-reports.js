@@ -105,6 +105,12 @@
    <section class="card section-gap"><div class="card-title"><h2>گزارش ماهانه متوفیان دستگاه‌های اجرایی</h2>${A.pill(n(data.length)+' پیام','blue')}</div>${chartMonthly(year,data,'fatalities')}</section><section class="card section-gap"><div class="card-title"><h2>گزارش ماهانه مجروحان دستگاه‌های اجرایی</h2></div>${chartMonthly(year,data,'injured')}</section>`);
  }
 
+ function messageHasCandidate(r){
+  if(r._kind==='report'||r.linkStatus==='confirmed')return true;
+  if(r._kind==='ems')return emsCandidateRows(r).length>0;
+  if(r._kind==='legal')return (global.HavadesAdditionalReports?.legalCandidates?.(r)||[]).length>0;
+  return false;
+ }
  function messageData(){
   const user=A.user(),rows=allAccessibleIncidents(),reports=rows.flatMap(i=>(i.raws||[]).map(r=>({...r,_incident:i,_kind:'report'}))).filter(permittedSource);
   const emsAllowed=A.can('review')||user?.agency==='all'||user?.agency==='ems';
