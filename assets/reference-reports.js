@@ -9,6 +9,17 @@
  function e(v){return A.esc(v);}
  function n(v){return A.num(v);}
  function dateOnly(v){return String(v||'').slice(0,10);}
+ function parseLinkDay(value){
+  const s=J().latin(String(value||'').trim()).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  let m=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})/);
+  if(m){const y=+m[1],mo=+m[2],d=+m[3];if(y>=1700){const t=Date.UTC(y,mo-1,d);const z=new Date(t);return z.getUTCFullYear()===y&&z.getUTCMonth()===mo-1&&z.getUTCDate()===d?t:NaN;}if(y>=1200&&y<1700&&mo>=1&&mo<=12&&d>=1&&d<=31){const iso=J().fromJalali(y,mo,d);return iso?Date.parse(iso+'T00:00:00Z'):NaN;}return NaN;}
+  m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})/);
+  if(m){const d=+m[1],mo=+m[2],y=+m[3];if(y<1700||mo<1||mo>12||d<1||d>31)return NaN;const t=Date.UTC(y,mo-1,d),z=new Date(t);return z.getUTCFullYear()===y&&z.getUTCMonth()===mo-1&&z.getUTCDate()===d?t:NaN;}
+  return NaN;
+ }
+ function validLinkGps(lat,lon){return lat!==null&&lat!==undefined&&lat!==''&&lon!==null&&lon!==undefined&&lon!==''&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;}
+ function linkTokens(value){return new Set(String(value||'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').split(/[^\\p{L}\\p{N}]+/u).filter(x=>x.length>2));}
+ function tokenSimilarity(a,b){const x=linkTokens(a),y=linkTokens(b);if(!x.size||!y.size)return 0;let hit=0;x.forEach(t=>{if(y.has(t))hit++;});return hit/Math.max(x.size,y.size);}
  function validHour(v){return /^\d{2}:\d{2}$/.test(v||'');}
  function options(rows,value,allLabel){return A.options(rows,value,allLabel);}
  function select(id,label,values,value,action,allLabel){return `<div class="field"><label for="${id}">${e(label)}</label><select id="${id}" onchange="${action}">${options(values,value,allLabel)}</select></div>`;}
@@ -93,9 +104,12 @@
  }
 
  function messageData(){
-  const rows=A.getRows(),reports=rows.flatMap(i=>(i.raws||[]).map(r=>({...r,_incident:i,_kind:'report'}))).filter(permittedSource);
-  const ems=(A.getState().emsRecords||[]).filter(r=>!A.user()?.province||A.user().province==='all'||(r.province===A.user().province)).map(r=>({...r,_kind:'ems',agency:'ems',externalId:r.missionId,title:'مأموریت اورژانس',happenedAt:[r.notifiedDate,r.notifiedTime].filter(Boolean).join(' '),road:r.emergencyAddress||'',province:r.province||'',fatalities:0,injured:0}));
-  const legal=(A.getState().medicoLegalRecords||[]).filter(r=>(!A.user()?.province||A.user().province==='all'||r.province===A.user().province)).filter(()=>A.can('medicolegal')||A.user()?.agency==='all').map(r=>({...r,_kind:'legal',agency:'medicolegal',externalId:r.recordId||r.licenseNo,title:'اعلام پزشکی قانونی',happenedAt:r.incidentDate||'',road:r.center||'',fatalities:1,injured:0}));
+  const user=A.user(),rows=A.getRows(),reports=rows.flatMap(i=>(i.raws||[]).map(r=>({...r,_incident:i,_kind:'report'}))).filter(permittedSource);
+  const emsAllowed=A.can('review')||user?.agency==='all'||user?.agency==='ems';
+  const legalAllowed=A.can('medicolegal')||A.can('review')||user?.agency==='all'||user?.agency==='medicolegal';
+  const inProvince=r=>!user?.province||user.province==='all'||!r.province||r.province===user.province;
+  const ems=emsAllowed?(A.getState().emsRecords||[]).filter(inProvince).map(r=>({...r,_kind:'ems',agency:'ems',externalId:r.missionId,title:'مأموریت اورژانس',happenedAt:[r.notifiedDate,r.notifiedTime].filter(Boolean).join(' '),road:r.emergencyAddress||'',province:r.province||'',fatalities:0,injured:0})):[];
+  const legal=legalAllowed?(A.getState().medicoLegalRecords||[]).filter(inProvince).map(r=>({...r,_kind:'legal',agency:'medicolegal',externalId:r.recordId||r.licenseNo,title:'اعلام پزشکی قانونی',happenedAt:r.incidentDate||'',road:r.center||'',fatalities:1,injured:0})):[];
   return [...reports,...ems,...legal].filter(r=>{
    if(U.msgFrom&&dateOnly(r.happenedAt)<U.msgFrom)return false;if(U.msgTo&&dateOnly(r.happenedAt)>U.msgTo)return false;
    if(U.msgProvince!=='all'&&r.province!==U.msgProvince)return false;
@@ -114,13 +128,32 @@
  function emsLinkOpen(id){
   if(!A.can('review'))return A.toast('برای اتصال مأموریت، مجوز بررسی لازم است','danger');
   const r=(A.getState().emsRecords||[]).find(x=>x.id===id);if(!r)return;
-  const parseDay=v=>{const s=String(v||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);m=s.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);if(m)return +m[1]>=1700?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN;m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);return m?Date.UTC(+m[3],+m[2]-1,+m[1]):NaN;};
+  renderEmsLinkReview(r,'');
+ }
+ function emsManualSearch(id,query){
+  const r=(A.getState().emsRecords||[]).find(x=>x.id===id);if(!r)return;
+  renderEmsLinkReview(r,String(query||'').trim());
+ }
+ function renderEmsLinkReview(r,manualQuery){
+  const emsDay=parseLinkDay(r.notifiedDate),hasGps=validLinkGps(r.latitude,r.longitude);
   const haversine=(a,b)=>{const rad=x=>x*Math.PI/180,dLat=rad(b.latitude-a.latitude),dLon=rad(b.longitude-a.longitude),x=Math.sin(dLat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
-  const validGps=(lat,lon)=>lat!==null&&lat!==undefined&&lat!==''&&lon!==null&&lon!==undefined&&lon!==''&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;
-  const emsDay=parseDay(r.notifiedDate),hasGps=validGps(r.latitude,r.longitude);
-  const ranked=A.getRows().map(i=>{const incidentDay=parseDay(i.happenedAt),dayGap=Number.isFinite(emsDay)&&Number.isFinite(incidentDay)?Math.abs(emsDay-incidentDay)/86400000:null;const hasIncidentGps=validGps(i.latitude,i.longitude);const km=hasGps&&hasIncidentGps?haversine({latitude:Number(r.latitude),longitude:Number(r.longitude)},{latitude:Number(i.latitude),longitude:Number(i.longitude)}):null;let score=0,reasons=[];if(dayGap!==null){score+=Math.max(0,48-dayGap*12);reasons.push('اختلاف تاریخ '+dayGap.toFixed(1)+' روز');}if(km!==null){score+=Math.max(0,52-km*2);reasons.push('فاصله GPS حدود '+km.toFixed(1)+' کیلومتر');}return {...i,_score:score,_reasons:reasons,_dayGap:dayGap};}).filter(i=>i._dayGap!==null&&i._dayGap<=2).sort((a,b)=>b._score-a._score||String(b.happenedAt).localeCompare(String(a.happenedAt))).slice(0,30);
-  const list=ranked.map(i=>'<div class="source-card"><div class="source-head"><strong>'+e(i.id)+'</strong><span class="pill blue">'+e(i.policeCode||'بدون کد کروکی')+'</span></div><div class="source-meta">'+e(i.province)+' · '+e(i.road||'محور ثبت نشده')+' · '+A.fmtDateTime(i.happenedAt)+'</div><p class="small">'+e(i._reasons.join(' · ')||'اطلاعات مکانی/زمانی کافی برای رتبه‌بندی موجود نیست')+'</p><button class="button small-button" onclick="App.refEmsConfirmLink(\''+e(r.id)+'\',\''+e(i.id)+'\')">انتخاب و تأیید توسط کارشناس</button></div>').join('');
-  A.openModal('<div class="modal-header"><h2>بررسی اتصال مأموریت اورژانس</h2><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="callout">فقط پرونده‌های حداکثر دو روز قبل یا بعد از تاریخ اطلاع نمایش داده می‌شوند؛ در این بازه، پرونده‌ها با توجه به تاریخ و در صورت وجود مختصات GPS رتبه‌بندی می‌شوند. این رتبه‌بندی فقط راهنماست؛ اتصال خودکار انجام نمی‌شود. استان در فایل مأموریت ثبت نشده و باید با بررسی کارشناس کنترل شود.</div><p>مأموریت: <strong>'+e(r.missionId)+'</strong> · '+e(r.centerName)+' · '+e(r.notifiedDate)+' '+e(r.notifiedTime)+'</p>'+ (list||'<div class="empty">پرونده‌ای در محدوده دسترسی شما وجود ندارد.</div>'),true);
+  const sourceAddress=r.emergencyAddress||'';
+  const ranked=A.getRows().map(i=>{
+   const incidentDay=parseLinkDay(i.happenedAt),dayGap=Number.isFinite(emsDay)&&Number.isFinite(incidentDay)?Math.abs(emsDay-incidentDay)/86400000:null;
+   const hasIncidentGps=validLinkGps(i.latitude,i.longitude),km=hasGps&&hasIncidentGps?haversine({latitude:Number(r.latitude),longitude:Number(r.longitude)},{latitude:Number(i.latitude),longitude:Number(i.longitude)}):null;
+   const roadMatch=tokenSimilarity(sourceAddress,i.road||'');
+   let score=0,reasons=[];
+   if(dayGap!==null){score+=Math.max(0,60-dayGap*25);reasons.push('اختلاف تاریخ '+dayGap.toFixed(1)+' روز');}
+   if(km!==null){score+=Math.max(0,25-km*0.5);reasons.push('فاصله GPS حدود '+km.toFixed(1)+' کیلومتر');}
+   if(roadMatch){score+=roadMatch*15;reasons.push('شباهت نام محل/محور '+Math.round(roadMatch*100)+'٪');}
+   return {...i,_score:score,_reasons:reasons,_dayGap:dayGap,_km:km,_roadMatch:roadMatch};
+  }).filter(i=>i._dayGap!==null&&i._dayGap<=2).sort((a,b)=>b._score-a._score||a._dayGap-b._dayGap).slice(0,30);
+  const q=manualQuery.toLowerCase(),manual=q?A.getRows().filter(i=>[i.id,i.policeCode,i.province,i.road,i.happenedAt].some(v=>String(v||'').toLowerCase().includes(q))):[];
+  const sourceFields=[['شناسه مأموریت',r.missionId],['مرکز اورژانس',r.centerName],['آدرس فوریت',r.emergencyAddress],['تاریخ اطلاع',r.notifiedDate],['ساعت اطلاع',r.notifiedTime],['تاریخ رسیدن به صحنه',r.sceneArrivalDate],['ساعت رسیدن به صحنه',r.sceneArrivalTime],['زمان پاسخ (دقیقه)',r.responseMinutes],['تعداد انتقال',r.transferCount],['بیمارستان',r.hospitalName],['زمان رسیدن به بیمارستان',r.hospitalArrivalTime],['مختصات GPS',validLinkGps(r.latitude,r.longitude)?r.latitude+', '+r.longitude:'ثبت نشده'],['استان',r.province||'در فایل مبدأ ثبت نشده'],['شناسه خام',r.id],['منبع',r.source]];
+  const detail=i=>'<div class="source-meta">'+e(i.province||'استان نامشخص')+' · '+e(i.road||'محور ثبت نشده')+' · '+A.fmtDateTime(i.happenedAt)+'</div><div class="small">کد کروکی: '+e(i.policeCode||'ثبت نشده')+' · نوع حادثه: '+e(i.collisionType||'نامشخص')+' · شدت: '+e(i.severity||'نامشخص')+' · فوتی: '+n(i.fatalities)+' · مجروح: '+n(i.injured)+'</div>';
+  const card=i=>'<div class="source-card"><div class="source-head"><strong>'+e(i.id)+'</strong><span class="pill blue">'+e(i._score!==undefined?'امتیاز '+Math.round(i._score):'جستجوی دستی')+'</span></div>'+detail(i)+(i._reasons?'<p class="small">'+e(i._reasons.join(' · '))+'</p>':'<p class="small">نتیجه جستجوی دستی؛ خارج از پیشنهادهای خودکار یا بازه زمانی آن‌ها.</p>')+'<button class="button small-button" onclick="App.refEmsConfirmLink(\''+e(r.id)+'\',\''+e(i.id)+'\')">انتخاب و تأیید توسط کارشناس</button></div>';
+  const list=ranked.map(card).join(''),manualList=manual.map(card).join('');
+  A.openModal('<div class="modal-header"><h2>موتور پیشنهاد اتصال مأموریت اورژانس</h2><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="source-card"><strong>مشخصات کامل پیام مبدأ</strong><div class="detail-grid">'+sourceFields.map(([k,v])=>'<div class="detail"><div class="k">'+e(k)+'</div><div class="v">'+e(v??'—')+'</div></div>').join('')+'</div></div><div class="callout">تاریخ مبدأ با تشخیص قالب میلادی/شمسی و تبدیل به روز استاندارد مقایسه می‌شود. پیشنهاد خودکار فقط برای اختلاف حداکثر دو روز است. امتیاز از تاریخ، فاصله GPS و شباهت محل/محور ساخته می‌شود. نبود استان در فایل مبدأ به معنی نیاز به کنترل دستی است. هیچ اتصالی خودکار ثبت نمی‌شود.</div><h3>پیشنهادهای رتبه‌بندی‌شده ('+n(ranked.length)+')</h3>'+(list||'<div class="empty">در بازه دو روزه پرونده‌ای پیدا نشد. از جستجوی دستی استفاده کنید.</div>')+'<div class="section-gap"><h3>جستجوی دستی در پرونده‌های قابل دسترس</h3><div class="field"><label>شناسه پرونده، کد کروکی، استان یا محور</label><input id="ems-manual-q" type="search" value="'+e(manualQuery)+'" placeholder="عبارت جستجو را وارد کنید"><button class="button ghost small-button section-gap" onclick="App.refEmsManualSearch(\''+e(r.id)+'\',document.getElementById(\'ems-manual-q\').value)">جستجو</button></div>'+(manualQuery?(manualList||'<p class="empty">نتیجه‌ای برای جستجوی دستی پیدا نشد.</p>'):'')+'</div>',true);
  }
  function emsConfirmLink(recordId,incidentId){
   if(!A.can('review'))return A.toast('مجوز تأیید اتصال ندارید','danger');
@@ -174,7 +207,7 @@
  function resolveRequest(id){if(!A.can('review'))return A.toast('دسترسی رسیدگی به درخواست ندارید','danger');let s=A.getState(),r=(s.supportRequests||[]).find(x=>x.id===id);if(!r)return;if(!A.getRows().flatMap(x=>x.raws).filter(permittedSource).some(x=>x.id===r.reportId))return A.toast('خارج از محدوده دسترسی','danger');r.status='done';r.resolvedBy=A.user().username;r.resolvedAt=new Date().toISOString();A.audit('رسیدگی به درخواست',id);A.saveState();showRequests();}
  function render(view){if(view==='charts')return renderCharts();if(view==='orgmap')return renderOrgMap();if(view==='print')return renderPrintable();if(view==='monthly')return renderMonthly();if(global.HavadesAdditionalReports?.views.some(x=>x[0]===view))return global.AppExtraRender(view);}
  function init(api){A=api;document.addEventListener('change',ev=>{let map={'ref-from':'from','ref-to':'to','msg-from':'msgFrom','msg-to':'msgTo'};let target=map[ev.target?.id];if(target)set(target,ev.target.value);});
-  return {render,renderMessages,tabs,incidentTabs,actions:{refSet:set,refMulti:setMulti,refSelectGroup:selectGroup,refReset:reset,refPreparePrint:preparePrint,refExport:reportExport,refMessageSearch:messageSearch,refPage:page,refPageSize:pageSize,refReviewUnlinked:reviewUnlinked,refOpenRequest:openRequest,refSaveRequest:saveRequest,refShowRequests:showRequests,refResolveRequest:resolveRequest,openEmsDetail,refEmsLinkOpen:emsLinkOpen,refEmsConfirmLink:emsConfirmLink,refEmsUnlink:emsUnlink},debug:{countAgencies,refRows,filteredRaw,messageData,printData,reportRows,ui:U}};
+  return {render,renderMessages,tabs,incidentTabs,actions:{refSet:set,refMulti:setMulti,refSelectGroup:selectGroup,refReset:reset,refPreparePrint:preparePrint,refExport:reportExport,refMessageSearch:messageSearch,refPage:page,refPageSize:pageSize,refReviewUnlinked:reviewUnlinked,refOpenRequest:openRequest,refSaveRequest:saveRequest,refShowRequests:showRequests,refResolveRequest:resolveRequest,openEmsDetail,refEmsLinkOpen:emsLinkOpen,refEmsManualSearch:emsManualSearch,refEmsConfirmLink:emsConfirmLink,refEmsUnlink:emsUnlink},debug:{countAgencies,refRows,filteredRaw,messageData,printData,reportRows,ui:U}};
  }
  global.HavadesReferenceReports={init};
 })(window);
